@@ -154,6 +154,31 @@ rail.onclick = () => {
 };
 $("pickSound").onclick = () => $("audio").click();
 $("fromVideo").onclick = () => $("videoSound").click();
+let audioFile = null;
+function decodeSound(file) {
+  ac ??= new AudioContext({ sampleRate: 48000 });
+  import("/lib/audio.mjs").catch(() => {});
+  return file.arrayBuffer().then((bytes) => ac.decodeAudioData(bytes));
+}
+function installSound(file, buffer, mix = {}) {
+  audioFile = file;
+  track = buffer;
+  mixed = null;
+  gain = mix.gain ?? 1;
+  offsetSec = mix.offsetSec ?? 0;
+  $("audioTrim").max = Math.max(0, track.duration - 0.05);
+  $("audioTrim").value = offsetSec;
+  $("volume").value = Math.round(gain * 100);
+  $("fades").checked = !!mix.fades;
+  $("vol").textContent = $("volume").value + "%";
+  $("audioIn").textContent = offsetSec.toFixed(2) + " s";
+  $("audioName").textContent =
+    file.name + " · " + track.duration.toFixed(2) + " s";
+  $("railName").textContent = file.name;
+  $("nextAudio").textContent = "Edit audio";
+  $("removeSound").hidden = $("mix").hidden = false;
+  drawWave();
+}
 $("audio").onchange = $("videoSound").onchange = async (e) => {
   const file = e.target.files[0];
   if (!file) return;
@@ -162,27 +187,9 @@ $("audio").onchange = $("videoSound").onchange = async (e) => {
   openTask("Reading audio");
   $("cancel").hidden = true;
   try {
-    ac ??= new AudioContext({ sampleRate: 48000 });
     // Decoding doesn't need permission to start speaker playback. An iPhone
     // may leave resume() pending after the file picker has dismissed.
-    import("/lib/audio.mjs").catch(() => {});
-    const buffer = await ac.decodeAudioData(await file.arrayBuffer());
-    track = buffer;
-    mixed = null;
-    gain = 1;
-    offsetSec = 0;
-    $("audioTrim").max = Math.max(0, track.duration - 0.05);
-    $("audioTrim").value = 0;
-    $("volume").value = 100;
-    $("fades").checked = false;
-    $("vol").textContent = "100%";
-    $("audioIn").textContent = "0.00 s";
-    $("audioName").textContent =
-      file.name + " · " + track.duration.toFixed(2) + " s";
-    $("railName").textContent = file.name;
-    $("nextAudio").textContent = "Edit audio";
-    $("removeSound").hidden = $("mix").hidden = false;
-    drawWave();
+    installSound(file, await decodeSound(file));
     jump(0);
     $("notice").hidden = true;
     window.scrollTo(0, 0);
@@ -207,6 +214,7 @@ $("volume").oninput =
     };
 $("removeSound").onclick = () => {
   stop();
+  audioFile = null;
   track = mixed = null;
   offsetSec = 0;
   gain = 1;

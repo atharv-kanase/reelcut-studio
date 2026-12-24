@@ -423,7 +423,7 @@ async function importFiles(files, pos = null) {
         m = fileModel(el, vid, url),
         old = media[i];
       if (old.url) discard(old);
-      if (vid) m.file = file;
+      m.file = file;
       // One long video can cover all open slots. Share one decoder and URL
       // but keep crop and start time independent for each replacement.
       if (
@@ -506,6 +506,7 @@ document.onkeydown = (e) => {
   }
 };
 function openTask(t, run = true) {
+  $("handoff").hidden = true;
   $("shareVideo").hidden = true;
   cancelled = false;
   $("status").textContent = t;

@@ -9,6 +9,7 @@
     href="/app.css"
   /><link rel="stylesheet" href="/studio.css" />
   <link rel="stylesheet" href="/home.css" />
+  <link rel="stylesheet" href="/handoff.css" />
   <link rel="manifest" href="/manifest.webmanifest" /><link
     rel="apple-touch-icon"
     href="/icon-192.png"
@@ -41,6 +42,12 @@
         </button>
       </div>
       <button id="resume" hidden>Resume edit</button>
+      <div class="row" id="draftRow" hidden>
+        <button id="openDraft">
+          <small>Saved draft · This device</small><b id="draftName"></b>
+        </button>
+        <button id="deleteDraft" class="plain">Delete</button>
+      </div>
       <div id="dropArea">
         <button
           class="art"
@@ -393,8 +400,9 @@
       </p>
       <p>
         <b>Save template</b> keeps timing, effects and text on this device.
-        Videos and audio stay in memory until you leave. Export the MP4 before
-        closing. Use 720p if your phone struggles.
+        After export, choose <b>Save editable draft</b> to keep the original
+        clips, audio and edit settings in this browser too. Use 720p if your
+        phone struggles.
       </p>
       <p>
         <b>Install on iPhone</b> in Safari using Share, then Add to Home Screen.
@@ -439,7 +447,8 @@
         <h2>Save template</h2>
         <p>
           Keep cuts, effects, layout, text and lettering masks here. Video and
-          audio files are excluded.
+          audio files are excluded. To keep your clips too, use Save editable
+          draft after exporting.
         </p>
         <input
           required
@@ -465,6 +474,10 @@
     <dialog id="check">
       <h2 id="checkTitle">Review export</h2>
       <p id="checkInfo"></p>
+      <p class="small">
+        After export, continue in Edits with one video or separate clips. You
+        can save a fully editable draft in Reelcut.
+      </p>
       <div class="row">
         <button onclick="this.closest('dialog').close()">Back</button
         ><button id="confirmExport" class="primary">Export MP4</button>
@@ -474,11 +487,36 @@
       <h2 id="status"></h2>
       <progress id="progress" max="542" value="0"></progress>
       <p id="detail"></p>
-      <div class="row">
-        <button id="cancel">Cancel</button
-        ><a id="download" class="btn" download="Reelcut.mp4" hidden>Save MP4</a
-        ><button class="primary" id="shareVideo" hidden>Share video</button>
+      <div id="handoff" hidden>
+        <h3>Continue in Edits</h3>
+        <div id="transferModes" role="group" aria-label="Choose export format">
+          <button id="whole" aria-pressed="true">One video</button>
+          <button id="separate" aria-pressed="false">Separate clips</button>
+        </div>
+        <p id="transferInfo" class="small" aria-live="polite"></p>
+        <div id="fileActions">
+          <button class="primary" id="shareVideo" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 15V2m-5 5 5-5 5 5M6 10H4v11h16V10h-2" />
+            </svg>
+            <span id="shareLabel">Share video</span>
+          </button>
+          <a id="download" class="btn" download="Reelcut.mp4" hidden
+            >Save MP4</a
+          >
+        </div>
+        <p id="transferHelp" class="small"></p>
+        <details id="clipDownloads" hidden>
+          <summary>Save individual clips</summary>
+          <div id="clipLinks"></div>
+        </details>
+        <p id="shareError" role="status" hidden></p>
+        <div id="draftBox">
+          <button id="keepDraft">Save editable draft</button>
+          <p id="draftInfo" class="small" role="status"></p>
+        </div>
       </div>
+      <button id="cancel">Cancel</button>
     </dialog>
     <div role="status" id="notice" hidden></div>
     <script src="/lib/muxer.js"></script>
@@ -492,5 +530,7 @@
     <script src="/encode.js"></script>
     <script src="/home.js"></script>
     <script src="/timeline.js"></script>
+    <script src="/handoff.js"></script>
+    <script src="/draft.js"></script>
   </body>
 </html>

@@ -93,12 +93,13 @@ function discard(m) {
   }
   URL.revokeObjectURL(m.url);
 }
-function applyTemplate(t) {
+function applyTemplate(t, restoredMedia = []) {
   stop();
   $("notice").hidden = true;
   $("removeSound").click();
   media.forEach(discard);
   media.length = 0;
+  media.push(...restoredMedia);
   projectName = t.name;
   livingAudio = !!t.livingAudio;
   endFrame = t.end;

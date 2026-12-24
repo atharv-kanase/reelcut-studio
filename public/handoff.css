@@ -1,0 +1,152 @@
+#busy:has(#handoff:not([hidden])) {
+  background: #151519;
+  border: 1px solid #34343c;
+  border-radius: 22px;
+  padding: 22px;
+  width: min(94vw, 440px);
+  max-height: 90svh;
+  overscroll-behavior: contain;
+}
+#busy:has(#handoff:not([hidden])) #status {
+  font-size: 23px;
+  letter-spacing: -0.85px;
+}
+#busy #detail {
+  font-size: 14px;
+}
+#handoff {
+  border-block: 1px solid #303036;
+  padding: 17px 0 14px;
+}
+#handoff h3 {
+  font-size: 17px;
+  letter-spacing: -0.5px;
+}
+#transferModes {
+  display: flex;
+  margin-top: 14px;
+  padding: 4px;
+  background: #09090c;
+  border-radius: 13px;
+}
+#transferModes button {
+  flex: 1;
+  border: 0;
+  padding: 11px 4px;
+  font-size: 14px;
+  background: none;
+  color: #b0afb9;
+}
+#transferModes [aria-pressed="true"] {
+  color: white;
+  background: #303037;
+}
+#fileActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#fileActions > * {
+  flex: 1;
+  padding: 13px 15px;
+  font-size: 15px;
+  border-radius: 24px;
+}
+#fileActions svg {
+  height: 18px;
+  width: 18px;
+}
+#handoff .small {
+  font-size: 13px;
+  line-height: 1.45;
+  color: #bdbdc7;
+  margin: 10px 0 14px;
+}
+#transferHelp:empty {
+  display: none;
+}
+#clipLinks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: 6px;
+  max-height: 145px;
+  overflow-y: auto;
+}
+#clipLinks a {
+  font-size: 12px;
+  padding: 12px 4px;
+}
+#clipDownloads summary {
+  padding: 6px 0;
+  font-size: 14px;
+  color: #95bdff;
+}
+#busy #shareError {
+  color: #ffc1a8;
+  font-size: 14px;
+}
+#draftBox {
+  border-top: 1px solid #303036;
+  padding-top: 14px;
+}
+#keepDraft {
+  width: 100%;
+  background: #24252d;
+  padding: 12px;
+  font-size: 15px;
+  border: 0;
+  border-radius: 20px;
+}
+#draftBox #draftInfo {
+  margin: 8px 0 0;
+  font-size: 12px;
+  text-align: center;
+}
+#handoff:not([hidden]) + #cancel {
+  background: none;
+  border: 0;
+  width: 100%;
+  padding-bottom: 2px;
+  margin-top: 5px;
+  color: #b8d3ff;
+  font-size: 15px;
+}
+#draftRow {
+  margin-bottom: 18px;
+  padding: 6px 10px;
+  border-radius: 15px;
+  background: #191921;
+}
+#openDraft {
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  gap: 4px;
+  background: none;
+  padding: 10px;
+}
+#openDraft small {
+  color: #a6c6ff;
+}
+#draftName {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#deleteDraft {
+  font-size: 13px;
+}
+@media (max-width: 370px) {
+  #busy:has(#handoff:not([hidden])) {
+    padding: 16px;
+  }
+  #fileActions > * {
+    font-size: 14px;
+    padding: 12px;
+  }
+  #transferModes button {
+    font-size: 13px;
+  }
+}

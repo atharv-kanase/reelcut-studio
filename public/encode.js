@@ -67,15 +67,6 @@ async function* exportFrames() {
   }
 }
 let savedURL, shareFile;
-$("shareVideo").onclick = async () => {
-  if (!shareFile) return;
-  try {
-    await navigator.share({ files: [shareFile] });
-  } catch (e) {
-    if (e.name !== "AbortError")
-      $("detail").textContent = "Use Save MP4 to download the file instead.";
-  }
-};
 async function exportMovie() {
   stop();
   openTask("Exporting MP4");
@@ -192,21 +183,16 @@ async function exportMovie() {
     if (savedURL) URL.revokeObjectURL(savedURL);
     shareFile = new File([target.buffer], "Reelcut.mp4", { type: "video/mp4" });
     savedURL = URL.createObjectURL(shareFile);
-    try {
-      $("shareVideo").hidden = !(
-        navigator.share && navigator.canShare?.({ files: [shareFile] })
-      );
-    } catch {}
-    $("download").href = savedURL;
-    $("download").hidden = false;
+    showHandoff();
     $("status").textContent = "Your MP4 is ready";
     $("detail").textContent =
       (target.buffer.byteLength / 1e6).toFixed(1) +
       " MB · " +
-      (track ? "Soundtrack included" : "Silent · add the sound in Instagram") +
+      (track ? "With audio" : "Silent") +
       " · " +
-      "Sample shots remaining · " +
-      media.filter((m) => !m.url).length;
+      sec(endFrame) +
+      " s" +
+      (media.some((m) => !m.url) ? " · Includes sample shots" : "");
   } catch (e) {
     $("status").textContent = "Export stopped";
     $("detail").textContent =
@@ -214,7 +200,7 @@ async function exportMovie() {
   } finally {
     if (encoder && encoder.state !== "closed") encoder.close();
     $("progress").hidden = true;
-    $("cancel").textContent = "Close";
+    $("cancel").textContent = $("handoff").hidden ? "Close" : "Back to editor";
     jump(f, started);
   }
 }

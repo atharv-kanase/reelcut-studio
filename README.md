@@ -21,7 +21,20 @@ No account or installation required. Start with **Upload reel**, or pick **Livin
 4. **Edit the text and sound.** Correct any captions in **Text**. In **Audio**, choose **Add audio** or **Extract from video** to use a soundtrack you have rights to. Adjust its start, volume and fades. The camera audio from your replacement clips stays muted.
 5. **Export.** Select **Export**, pick a quality, then choose **Export MP4**. Use **Save MP4** or **Share video** where available.
 
-> **Export before reloading or closing the app.** The bookmark button saves the template's timing, text, layout and effects in this browser. It leaves out your video and audio files. Reopen the template and add media again to make another edit.
+> **Save before reloading or closing the app.** The bookmark saves a reusable template without media. To reopen the same edit later, choose **Save editable draft** after export. This saves one project in this browser, including your original files, audio source, trims, effects, text, canvas, quality and playhead. Replacing a draft requires confirmation. Open or delete it on the home screen. Clearing site data or losing local storage removes the draft, so keep your originals.
+
+### Continue in Instagram Edits
+
+After export, **Continue in Edits** gives you two ways to transfer your work.
+
+| Option | What you can edit in Edits |
+| --- | --- |
+| **One video** | Import the finished MP4 as one clip and add more edits. This keeps the soundtrack continuous. |
+| **Separate clips** | Trim and reorder numbered MP4s, including the title card where present. They reuse the already encoded frames. Audio is divided at AAC packet boundaries, so you may hear small gaps at joins. |
+
+On iPhone, tap **Share video** or **Share clips** and choose Edits if iOS offers it. Otherwise select **Save Video** or **Save Videos**, then open Edits and choose **Projects → + → Gallery**. Select the saved video or the numbered clips in order. If your browser cannot share multiple files, use **Save individual clips**.
+
+iOS controls the available apps. Reelcut cannot automatically choose Edits or create a native Edits project. Text and effects appear in the transferred picture. Use the Reelcut draft to edit those layers or reopen the original timeline.
 
 ### On iPhone
 
@@ -73,6 +86,7 @@ For a pull request, work on a branch in your fork. Run `node --test` with a rece
 | Template storage and controls | [studio.js](public/studio.js), [editor.js](public/editor.js) |
 | Frame timing and canvas drawing | [timeline.js](public/timeline.js), [render.js](public/render.js) |
 | MP4 export and audio | [encode.js](public/encode.js), [audio-source.js](audio-source.js) |
+| Sharing and local draft recovery | [handoff.js](public/handoff.js), [draft.js](public/draft.js) |
 | Automated tests | [editor.test.cjs](test/editor.test.cjs) |
 
 <details>
