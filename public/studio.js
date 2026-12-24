@@ -1,0 +1,279 @@
+const ratios = {
+  wide: 4 / 3,
+  tall: 9 / 16,
+  land: 16 / 9,
+  square: 1,
+  feed: 4 / 5,
+};
+let outWidth = 1440,
+  outHeight = 1080,
+  effects = starts.map(() => "cut"),
+  projectName = "Living.",
+  samples = [],
+  storeKey = "reelcut.v1";
+function snapshot(name) {
+  return {
+    name,
+    end: endFrame,
+    black,
+    finale,
+    starts: [...starts],
+    effects: [...effects],
+    layout: $("layout").value,
+    subs: options.subs,
+    cues: cueList.map(([a, b, k], i) => [a, b, k, words[i]]),
+  };
+}
+const builtin = snapshot("Living.");
+function dimensions() {
+  let ratio = ratios[$("layout").value],
+    height = +$("quality").value;
+  let pair = (h) =>
+    ratio < 1
+      ? [h, Math.round(h / ratio / 2) * 2]
+      : [Math.round((h * ratio) / 2) * 2, h];
+  [outWidth, outHeight] = pair(height);
+  [cv.width, cv.height] = pair(720);
+  $("size").textContent = outWidth + " × " + outHeight;
+  $("resolution").textContent = outWidth + " × " + outHeight + " · 30 fps";
+  markLayout();
+}
+$("layout").onchange = $("quality").onchange = () => {
+  stop();
+  dimensions();
+  paint();
+};
+function discard(m) {
+  if (!m?.url) return;
+  if (m.video) {
+    m.el.onseeked = null;
+    m.el.removeAttribute("src");
+    m.el.load();
+  }
+  URL.revokeObjectURL(m.url);
+}
+function applyTemplate(t, isStart = false) {
+  stop();
+  $("removeSound").click();
+  media.forEach(discard);
+  media.length = 0;
+  projectName = t.name;
+  endFrame = t.end;
+  black = t.black;
+  finale = t.finale;
+  starts = t.starts.slice();
+  stops = starts.map((n, i) =>
+    starts[i + 1] === finale && black < finale
+      ? black
+      : (starts[i + 1] ?? endFrame),
+  );
+  effects = t.effects.slice();
+  shotNames = starts.map((_, i) => "Shot " + pad(i + 1));
+  cueList = t.cues.map((c) => c.slice());
+  words.splice(0, words.length, ...cueList.map((c) => c[3]));
+  $("layout").value = t.layout;
+  $("subs").checked = options.subs = t.subs;
+  active = isStart ? 1 : 0;
+  dimensions();
+  rebuild();
+  jump(starts[active], false);
+}
+function drawCues() {
+  $("cues").replaceChildren();
+  edits.length = 0;
+  cueList.forEach((cue, i) => {
+    let row = document.createElement("div");
+    row.className = "editrow";
+    row.innerHTML =
+      '<div class="row"><input aria-label="Text" class="word" maxlength="75" placeholder="Your text"><button class="plain" aria-label="Delete text">×</button></div><div class="row timing"><input type="number" step=".01" min="0" aria-label="Start seconds"><span>to</span><input type="number" step=".01" min="0" aria-label="End seconds"><span>s</span><select aria-label="Text style"><option value="sub">Caption</option><option value="hero">Headline</option><option value="card">Centre</option><option value="win">Fade out</option></select></div>';
+    let [w, a, b] = row.querySelectorAll("input"),
+      k = row.querySelector("select");
+    w.value = words[i];
+    a.value = sec(cue[0]);
+    b.value = sec(cue[1]);
+    k.value = cue[2];
+    edits.push(w);
+    w.onfocus = () => jump(cue[0]);
+    w.oninput = () => {
+      words[i] = w.value;
+      paint();
+    };
+    k.onchange = () => {
+      cue[2] = k.value;
+      jump(cue[0]);
+    };
+    a.onchange = b.onchange = () => {
+      cue[0] = cap(Math.round(+a.value * fps), 0, endFrame - 1);
+      cue[1] = cap(Math.round(+b.value * fps), cue[0] + 1, endFrame);
+      a.value = sec(cue[0]);
+      b.value = sec(cue[1]);
+      jump(cue[0]);
+    };
+    row.querySelector("button").onclick = () => {
+      cueList.splice(i, 1);
+      words.splice(i, 1);
+      drawCues();
+      paint();
+    };
+    $("cues").append(row);
+  });
+  $("resetText").hidden = !cueList.length;
+}
+$("addCue").onclick = () => {
+  stop();
+  cueList.push([f, Math.min(f + 60, endFrame), "sub", ""]);
+  words.push("");
+  $("subs").checked = options.subs = true;
+  drawCues();
+  edits.at(-1).focus();
+};
+$("split").onclick = () => {
+  const i = indexFor(f);
+  stop();
+  if (i < 0 || f - starts[i] < 3 || stops[i] - f < 3)
+    return msg("Choose a point at least 0.1 seconds inside a shot.");
+  if (starts.length >= 100) return msg("This edit is at the 100-shot limit.");
+  starts.splice(i + 1, 0, f);
+  stops.splice(i, 0, f);
+  media.splice(i + 1, 0, null);
+  shotNames.splice(i + 1, 0, "New shot");
+  effects.splice(i + 1, 0, "cut");
+  active = i + 1;
+  rebuild();
+  jump(f);
+};
+$("merge").onclick = () => {
+  const i = active;
+  if (stops[i] !== starts[i + 1]) return;
+  if (media[i + 1].url && !confirm("Remove the next clip and extend this one?"))
+    return;
+  stop();
+  discard(media[i + 1]);
+  media.splice(i + 1, 1);
+  starts.splice(i + 1, 1);
+  stops.splice(i, 1);
+  effects.splice(i + 1, 1);
+  shotNames.splice(i + 1, 1);
+  rebuild();
+  jump(starts[i]);
+};
+$("effect").onchange = (e) => {
+  effects[active] = e.target.value;
+  markEffect(active);
+  jump(starts[active]);
+};
+function saved() {
+  try {
+    return JSON.parse(localStorage.getItem(storeKey) || "[]");
+  } catch {
+    return [];
+  }
+}
+function saveAll(records) {
+  try {
+    localStorage.setItem(storeKey, JSON.stringify(records));
+    return true;
+  } catch {
+    msg("Storage is full or unavailable in this browser.");
+    return false;
+  }
+}
+$("save").onclick = () => {
+  stop();
+  $("titleInput").value = projectName;
+  $("saver").showModal();
+};
+$("saveForm").onsubmit = (e) => {
+  e.preventDefault();
+  let name = $("titleInput").value.trim() || "New template",
+    items = saved();
+  if (
+    items.some((t) => t.name === name) &&
+    !confirm("Replace this saved template?")
+  )
+    return;
+  if (saveAll([snapshot(name), ...items.filter((t) => t.name !== name)])) {
+    $("saver").close();
+    projectName = name;
+    $("projectName").textContent = name;
+    msg("Template saved on this device.");
+  } else $("saver").close();
+};
+function fillList() {
+  $("list").replaceChildren();
+  for (let t of [builtin, ...saved()]) {
+    let row = document.createElement("div");
+    row.className = "row record";
+    let load = document.createElement("button");
+    load.className = "grow";
+    load.textContent =
+      t.name +
+      " · " +
+      t.starts.length +
+      " shots" +
+      (t === builtin ? " · Sample" : "");
+    load.onclick = () => {
+      if (
+        media.some((m) => m.url) &&
+        !confirm("Open this template and clear your current clips?")
+      )
+        return;
+      $("shelf").close();
+      applyTemplate(t, t === builtin);
+    };
+    row.append(load);
+    if (t !== builtin) {
+      let d = document.createElement("button");
+      d.textContent = "Delete";
+      d.className = "plain";
+      d.onclick = () => {
+        if (confirm("Delete " + t.name + "?")) {
+          saveAll(saved().filter((v) => v.name !== t.name));
+          fillList();
+        }
+      };
+      row.append(d);
+    }
+    $("list").append(row);
+  }
+}
+$("library").onclick = () => {
+  stop();
+  fillList();
+  $("shelf").showModal();
+};
+$("export").onclick = () => {
+  stop();
+  let count = media.filter((m) => !m.url).length;
+  $("checkInfo").textContent = [
+    outWidth + " × " + outHeight + " at 30 fps.",
+    count ? count + " sample shots will be included." : "All shots replaced.",
+    track ? "Soundtrack included." : "Silent video.",
+    outWidth * outHeight > 3000000
+      ? "4K needs more memory and a compatible device."
+      : "",
+  ].join(" ");
+  $("check").showModal();
+};
+$("confirmExport").onclick = () => {
+  $("check").close();
+  exportMovie();
+};
+async function init() {
+  $("new").disabled = $("library").disabled = $("save").disabled = true;
+  samples = await Promise.all(
+    sources.map((_, i) => pic("/images/" + (i + 1) + ".jpg")),
+  );
+  sources.forEach((s, i) => {
+    let a = document.createElement("a");
+    a.href = s;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.textContent = "Photo " + (i + 1);
+    $("credits").append(a);
+  });
+  dimensions();
+  rebuild();
+  jump(197, false);
+  $("new").disabled = $("library").disabled = $("save").disabled = false;
+}

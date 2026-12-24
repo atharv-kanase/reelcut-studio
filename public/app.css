@@ -1,0 +1,297 @@
+@font-face {
+  font-family: Inter;
+  src: url(/lib/inter400.woff2);
+  font-weight: 400;
+}
+@font-face {
+  font-family: Inter;
+  src: url(/lib/inter600.woff2);
+  font-weight: 600;
+}
+@font-face {
+  font-family: Inter;
+  src: url(/lib/inter800.woff2);
+  font-weight: 800;
+}
+body {
+  font-family: Inter, system-ui, sans-serif;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+strong {
+  font-family: Inter;
+  letter-spacing: -1.3px;
+  font-size: 24px;
+}
+header {
+  padding-top: max(12px, env(safe-area-inset-top));
+  padding-bottom: 12px;
+}
+.project {
+  width: 92%;
+  max-width: 1220px;
+  margin: 24px auto 0;
+}
+.project > div:first-child {
+  min-width: 0;
+}
+h1 {
+  font-size: 28px;
+  margin: 4px 0 0;
+  letter-spacing: -1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#meta {
+  color: var(--lime);
+  letter-spacing: 1px;
+}
+#new {
+  color: #fff;
+  background: #292b2f;
+  border-color: #48494c;
+}
+main {
+  margin-top: 18px;
+  gap: 22px;
+  grid-template-columns: minmax(0, 1.36fr) minmax(385px, 1fr);
+}
+#player {
+  position: sticky;
+  top: 10px;
+}
+#stage {
+  height: min(53vh, 49vw, 500px);
+}
+#timeline {
+  overflow: auto;
+}
+#timeline button {
+  min-width: 5px;
+}
+#shots {
+  max-height: 310px;
+  overflow: auto;
+  padding: 5px;
+  margin: 6px -5px 12px;
+}
+#hint {
+  margin-bottom: 4px;
+}
+#layout,
+#quality {
+  padding: 8px 10px;
+  appearance: auto;
+  background: #242629;
+}
+#cue,
+#cues {
+  margin-bottom: 12px;
+}
+.editrow {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.word {
+  width: 100%;
+  flex: 1;
+}
+.timing,
+.editrow .row {
+  gap: 6px;
+}
+.timing {
+  margin-top: 6px;
+  color: #c4c6cd;
+  font-size: 12px;
+}
+input:not([type="range"], [type="checkbox"]) {
+  color: white;
+  background: #121315;
+  border-radius: 7px;
+  border: 1px solid #3b3c40;
+  padding: 9px;
+  min-width: 0;
+  font-size: 16px;
+}
+.timing input {
+  width: 76px;
+}
+.timing select {
+  min-width: 0;
+  flex: 1;
+  padding: 9px 4px;
+}
+#titleInput {
+  width: 100%;
+  margin: 4px 0 18px;
+}
+#new,
+#save {
+  gap: 5px;
+}
+.field,
+.toggle,
+.record {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 15px 0;
+}
+.record button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.toggle {
+  justify-content: flex-start;
+  margin-bottom: 5px;
+}
+.toggle input {
+  width: 18px;
+  height: 18px;
+}
+.full {
+  width: 100%;
+}
+#warning {
+  font-size: 13px;
+}
+#size {
+  font-size: 12px;
+}
+#notice {
+  box-shadow: 0 6px 30px #0006;
+  bottom: calc(15px + env(safe-area-inset-bottom));
+}
+#busy {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 950px) {
+  main {
+    width: 95%;
+    gap: 12px;
+    grid-template-columns: 1fr 1fr;
+  }
+  .project {
+    width: 95%;
+  }
+  .info .fps {
+    display: none;
+  }
+  #stage {
+    height: 36vw;
+  }
+  #shots {
+    max-height: 245px;
+  }
+}
+@media (max-width: 750px) {
+  main,
+  .project {
+    width: 94%;
+    max-width: 550px;
+    margin-top: 10px;
+  }
+  main {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .project .row {
+    gap: 6px;
+  }
+  #player {
+    position: static;
+  }
+  #stage {
+    height: min(66vw, 35svh, 390px);
+  }
+  .extra,
+  header i {
+    display: none;
+  }
+  header {
+    gap: 7px;
+  }
+  header button,
+  .project button {
+    font-size: 13px;
+    padding: 10px 11px;
+  }
+  strong {
+    font-size: 21px;
+  }
+  .project h1 {
+    font-size: 20px;
+    line-height: 23px;
+    margin: 2px 0 0;
+  }
+  #meta {
+    font-size: 10px;
+  }
+  #shots {
+    max-height: 210px;
+  }
+  #size {
+    display: none;
+  }
+  #layout,
+  #quality,
+  #split {
+    font-size: 13px;
+  }
+  #timeline {
+    height: 19px;
+  }
+  .info {
+    padding: 7px 0;
+  }
+  nav button {
+    padding: 10px 0;
+  }
+  #hint {
+    font-size: 13px;
+  }
+  #tools {
+    gap: 7px;
+  }
+  aside {
+    padding: 0 12px 14px;
+  }
+  #clock {
+    font-size: 11px;
+  }
+  .field {
+    font-size: 14px;
+  }
+  #save {
+    border-color: transparent;
+    background: none;
+  }
+  .ctrl {
+    gap: 5px;
+  }
+}
+@media (max-width: 360px) {
+  strong {
+    font-size: 19px;
+  }
+  header {
+    gap: 4px;
+  }
+  header button {
+    padding: 9px 7px;
+  }
+  .project button {
+    padding: 9px;
+  }
+  .timing input {
+    width: 59px;
+  }
+  .ctrl button {
+    padding: 7px;
+  }
+  #effect {
+    max-width: 110px;
+  }
+}
