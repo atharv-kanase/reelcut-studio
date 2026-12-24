@@ -2,6 +2,17 @@
   "outputDirectory": "public",
   "redirects": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "reelcut-studio-7m4k.vercel.app"
+        }
+      ],
+      "destination": "https://reelcut-studio-7m4k-git-main-atharvkanase49-4088s-projects.vercel.app/",
+      "permanent": false
+    },
+    {
       "source": "/:path*",
       "has": [
         {
