@@ -3,7 +3,7 @@ const test = require("node:test"),
 const fs = require("node:fs"),
   vm = require("node:vm");
 const context = vm.createContext({ $: () => ({}) });
-for (const f of ["render", "analyze"])
+for (const f of ["render", "match", "analyze"])
   vm.runInContext(fs.readFileSync("public/" + f + ".js", "utf8"), context);
 const run = (s) => vm.runInContext(s, context);
 test("sample frame coverage and title card", () => {
@@ -54,4 +54,101 @@ test("detected edits without a black title card cover every frame", () => {
     vm.runInContext("black=finale=endFrame=24; starts=[0,12];indexFor(23)", c),
     1,
   );
+});
+test("one-frame flash and fade keep measured intensity on either side of cuts", () => {
+  const values = [
+    ...Array(12).fill(110),
+    255,
+    190,
+    150,
+    ...Array(10).fill(110),
+    80,
+    40,
+    0,
+    40,
+    80,
+    ...Array(12).fill(110),
+  ];
+  const rows = values.map((light, frame) => ({
+    frame,
+    light,
+    score: Math.abs(light - (values[frame - 1] ?? light)) / 255,
+  }));
+  const cuts = context.cutsAt(rows, rows.length, 1);
+  assert.deepEqual(
+    Array.from(cuts, (c) => [c.frame, c.fx]),
+    [
+      [0, "cut"],
+      [12, "flash"],
+      [values.indexOf(0), "fade"],
+    ],
+  );
+  assert.equal(context.interpolateKeys(cuts[1].lightKeys, 0)[1], 1);
+  for (const t of [-1, 1])
+    assert.ok(
+      Math.abs(context.interpolateKeys(cuts[2].lightKeys, t)[1] - 70 / 110) <
+        0.001,
+    );
+});
+test("an extended black title card stays separate", () => {
+  const rows = [
+    ...Array(20).fill(110),
+    ...Array(15).fill(0),
+    ...Array(20).fill(130),
+  ].map((light, frame) => ({
+    frame,
+    light,
+    score: [20, 35].includes(frame) ? 0.6 : 0,
+  }));
+  assert.deepEqual(
+    Array.from(context.cutsAt(rows, 55, 1), (c) => c.frame),
+    [0, 20, 35],
+  );
+});
+test("motion follows coherent shifts and ignores still or featureless frames", () => {
+  const plane = (offset) =>
+    Uint8Array.from({ length: 80 * 72 }, (_, i) =>
+      Math.floor(
+        127 +
+          100 * Math.sin((i - offset) * 0.26) * Math.cos((i - offset) * 0.86),
+      ),
+    );
+  const track = (step) =>
+    [0, 1, 2, 3].map((n) => ({
+      plane: plane(n * step),
+      light: 120,
+      frame: n * 3,
+    }));
+  const path = context.motionPath(track(2), 0, 1);
+  assert.match(path.label, /Pan/);
+  const a = context.framing(path, 0, 720, 1280),
+    b = context.framing(path, 9, 720, 1280);
+  assert.ok(b.x - a.x > 44);
+  assert.equal(a.z, b.z);
+  assert.equal(context.motionPath(track(0), 0, 1), undefined);
+  assert.equal(
+    context.cameraStep(new Uint8Array(5760), new Uint8Array(5760), 1),
+    undefined,
+  );
+});
+test("opening and ending fades stop affecting full-brightness frames", () => {
+  const rows = [0, 20, 40, 70, 90, 90, 90, 70, 40, 20, 0].map(
+    (light, frame) => ({ light, frame }),
+  );
+  const keys = [
+    ...context.edgeFade(rows, false),
+    ...context.edgeFade(rows, true),
+  ];
+  assert.deepEqual(
+    [0, 5, 10].map((t) => context.interpolateKeys(keys, t)[1]),
+    [1, 0, 1],
+  );
+});
+test("monochrome needs luminance detail and no color", () => {
+  const pixels = new Uint8Array(80 * 72 * 4);
+  assert.equal(context.sampleMotion(pixels).mono, false);
+  for (let i = 0; i < pixels.length; i += 8) pixels.fill(210, i, i + 3);
+  assert.equal(context.sampleMotion(pixels).mono, true);
+  for (let i = 0; i < pixels.length; i += 8) pixels[i] = 40;
+  assert.equal(context.sampleMotion(pixels).mono, false);
 });

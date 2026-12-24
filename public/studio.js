@@ -7,11 +7,32 @@ const ratios = {
 };
 let outWidth = 1440,
   outHeight = 1080,
-  effects = starts.map(() => "cut"),
+  effects = starts.map(() => "template"),
+  matches = starts.map((_, i) => sampleMotionEffect(i)),
   projectName = "Living.",
   livingAudio = true,
   samples = [],
   storeKey = "reelcut.v1";
+// Store the sample's original still-image movement in the slot so video
+// replacements follow it too.
+function sampleMotionEffect(i) {
+  const amount = 0.012 + 0.048 * Math.min(1, len(i) / 80);
+  const from = i % 2 ? 1 : 1 + amount,
+    to = i % 2 ? 1 + amount : 1;
+  return {
+    fx: "cut",
+    path: {
+      label: i % 2 ? "Zoom in" : "Zoom out",
+      padX: 0,
+      padY: 0,
+      angle: 0,
+      keys: [
+        [0, from, 0, 0, 0],
+        [len(i), to, 0, 0, 0],
+      ],
+    },
+  };
+}
 function snapshot(name) {
   return {
     name,
@@ -21,6 +42,7 @@ function snapshot(name) {
     finale,
     starts: [...starts],
     effects: [...effects],
+    matches: matches.map((m) => ({ ...m })),
     layout: $("layout").value,
     subs: options.subs,
     cues: cueList.map(([a, b, k], i) => [a, b, k, words[i]]),
@@ -54,7 +76,7 @@ function discard(m) {
   }
   URL.revokeObjectURL(m.url);
 }
-function applyTemplate(t, isStart = false) {
+function applyTemplate(t) {
   stop();
   $("removeSound").click();
   media.forEach(discard);
@@ -71,12 +93,16 @@ function applyTemplate(t, isStart = false) {
       : (starts[i + 1] ?? endFrame),
   );
   effects = t.effects.slice();
+  matches = starts.map((_, i) => t.matches?.[i] ?? { fx: t.effects[i] });
+  if (!t.matches) effects = starts.map(() => "template");
   shotNames = starts.map((_, i) => "Shot " + pad(i + 1));
   cueList = t.cues.map((c) => c.slice());
   words.splice(0, words.length, ...cueList.map((c) => c[3]));
   $("layout").value = t.layout;
   $("subs").checked = options.subs = t.subs;
-  active = isStart ? 1 : 0;
+  active = 0;
+  openEditor();
+  document.querySelector("[data-tab=clips]").click();
   dimensions();
   rebuild();
   jump(starts[active], false);
@@ -141,6 +167,7 @@ $("split").onclick = () => {
   media.splice(i + 1, 0, null);
   shotNames.splice(i + 1, 0, "New shot");
   effects.splice(i + 1, 0, "cut");
+  matches.splice(i + 1, 0, {});
   active = i + 1;
   rebuild();
   jump(f);
@@ -156,13 +183,14 @@ $("merge").onclick = () => {
   starts.splice(i + 1, 1);
   stops.splice(i, 1);
   effects.splice(i + 1, 1);
+  matches.splice(i + 1, 1);
   shotNames.splice(i + 1, 1);
   rebuild();
   jump(starts[i]);
 };
 $("effect").onchange = (e) => {
   effects[active] = e.target.value;
-  markEffect(active);
+  box(active);
   jump(starts[active]);
 };
 function saved() {
@@ -204,7 +232,7 @@ $("saveForm").onsubmit = (e) => {
 };
 function fillList() {
   $("list").replaceChildren();
-  for (let t of [builtin, ...saved()]) {
+  for (let t of [...saved(), ...presets]) {
     let row = document.createElement("div");
     row.className = "row record";
     let load = document.createElement("button");
@@ -214,18 +242,10 @@ function fillList() {
       " · " +
       t.starts.length +
       (t.starts.length === 1 ? " shot" : " shots") +
-      (t === builtin ? " · Sample" : "");
-    load.onclick = () => {
-      if (
-        media.some((m) => m.url) &&
-        !confirm("Open this template and clear your current clips?")
-      )
-        return;
-      $("shelf").close();
-      applyTemplate(t, t === builtin);
-    };
+      (presets.includes(t) ? " · Sample" : "");
+    load.onclick = () => chooseTemplate(t);
     row.append(load);
-    if (t !== builtin) {
+    if (!presets.includes(t)) {
       let d = document.createElement("button");
       d.textContent = "Delete";
       d.className = "plain";
@@ -233,6 +253,7 @@ function fillList() {
         if (confirm("Delete " + t.name + "?")) {
           saveAll(saved().filter((v) => v.name !== t.name));
           fillList();
+          showCards();
         }
       };
       row.append(d);
@@ -267,11 +288,8 @@ $("confirmExport").onclick = () => {
   $("check").close();
   exportMovie();
 };
-async function init() {
-  $("new").disabled = $("library").disabled = $("save").disabled = true;
-  samples = await Promise.all(
-    sources.map((_, i) => pic("/images/" + (i + 1) + ".jpg")),
-  );
+function init() {
+  showCards();
   sources.forEach((s, i) => {
     let a = document.createElement("a");
     a.href = s;
@@ -280,8 +298,4 @@ async function init() {
     a.textContent = "Photo " + (i + 1);
     $("credits").append(a);
   });
-  dimensions();
-  rebuild();
-  jump(197, false);
-  $("new").disabled = $("library").disabled = $("save").disabled = false;
 }

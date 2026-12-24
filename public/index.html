@@ -2,12 +2,13 @@
 <html lang="en">
   <meta charset="utf-8" /><meta
     name="viewport"
-    content="width=device-width,initial-scale=1"
-  /><title>Reelcut · Personal video editor</title>
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  /><title>Reelcut Studio</title>
   <link rel="stylesheet" href="/base.css" /><link
     rel="stylesheet"
     href="/app.css"
   /><link rel="stylesheet" href="/studio.css" />
+  <link rel="stylesheet" href="/home.css" />
   <link rel="manifest" href="/manifest.webmanifest" /><link
     rel="apple-touch-icon"
     href="/icon-192.png"
@@ -21,374 +22,468 @@
     content="Reelcut"
   />
 
-  <header>
-    <i></i><strong>Reelcut</strong
-    ><button class="plain right" id="guide">Help</button
-    ><button id="library">Templates</button
-    ><button class="primary" id="export" disabled>Export</button>
-  </header>
-  <section class="project row sp">
-    <div>
-      <span class="tag" id="meta">Loading template</span>
-      <h1 id="projectName">Living.</h1>
-    </div>
-    <div class="row">
-      <button id="save" aria-label="Save template">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M6 4h12v17l-6-4-6 4z" /></svg
-        ><span class="extra">Save</span></button
-      ><button id="new" class="primary">
-        <svg viewBox="0 0 24 24"><path d="M12 3V21M3 12H21" /></svg>New Reel
-      </button>
-    </div>
-  </section>
-  <main>
-    <section id="player">
-      <div id="stage">
-        <canvas
-          id="preview"
-          width="1440"
-          height="1080"
-          aria-label="Reel preview. Drag to reframe."
-        ></canvas>
-      </div>
-      <div class="row" id="tools">
-        <button id="play" aria-label="Play from beginning" disabled></button
-        ><button id="rewind" aria-label="Go to start" class="plain">
+  <body class="at-home">
+    <section id="home" aria-label="Reelcut home">
+      <div class="homeBar row">
+        <svg aria-hidden="true" viewBox="0 0 32 32">
+          <path
+            fill="currentColor"
+            stroke="none"
+            d="M8 4h10L10 28H0zm14 0h10l-8 24H14z"
+          />
+        </svg>
+        <strong>Reelcut</strong>
+        <button class="right" id="homeHelp" aria-label="Help">
           <svg viewBox="0 0 24 24">
-            <path d="M4 5v14M19 5 8 12l11 7Z" />
-          </svg></button
-        ><input
-          id="seek"
-          type="range"
-          min="0"
-          max="541"
-          value="197"
-          aria-label="Seek"
-        /><time id="clock"></time>
-      </div>
-      <div class="strip" id="strip">
-        <div id="stripInner">
-          <div id="ruler"></div>
-          <div id="timeline"></div>
-          <button id="rail">
-            <canvas id="wave" width="1200" height="60"></canvas
-            ><b id="railName">＋ Add audio</b>
-          </button>
-          <div id="pin"></div>
-        </div>
-      </div>
-      <div class="row info">
-        <select id="layout" aria-label="Aspect ratio">
-          <option value="wide">4:3</option>
-          <option value="tall">9:16</option>
-          <option value="land">16:9</option>
-          <option value="square">1:1</option>
-          <option value="feed">4:5</option>
-        </select>
-        <select id="quality" aria-label="Export quality">
-          <option value="720">720p</option>
-          <option value="1080" selected>1080p</option>
-          <option value="2160">4K</option></select
-        ><small id="size"></small><small class="fps">30 fps</small>
-        <button class="plain right" id="split">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M5 5h4v14H5zM15 5h4v14h-4zM12 2v20" /></svg
-          >Split
+            <circle cx="12" cy="12" r="9.5" />
+            <path d="M9 9a3 3 0 1 1 5 2.3c-1.5 1.1-2 1.4-2 2.7m0 3h.01" />
+          </svg>
         </button>
       </div>
-    </section>
-    <aside>
-      <nav>
-        <button class="on" data-tab="clips">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M3 5h18v14H3zM9 5v14M16 5v14M3 9h6m7 0h5M3 15h6m7 0h5"
-            /></svg
-          >Clips</button
-        ><button data-tab="sound">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="M9 18V6l11-3v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3"
-            /></svg
-          >Audio</button
-        ><button data-tab="titles">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 19 10 5l6 14M6 14h8M20 9v10m-1-10h2m-2 10h2" /></svg
-          >Text</button
-        ><button data-tab="motion">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path
-              d="m11 3 2 7 7 2-7 2-2 7-2-7-7-2 7-2zM19 2v5m-2.5-2.5h5"
-            /></svg
-          >Effects</button
-        ><button data-tab="format">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 5h18v14H3zM8 9H6v2m10 4h2v-2" /></svg
-          >Canvas
+      <button id="resume" hidden>Resume edit</button>
+      <div id="dropArea">
+        <button
+          class="art"
+          id="playSample"
+          aria-label="Play the Living sample template"
+        >
+          <span class="still sideA"></span><span class="still sideB"></span>
+          <span class="still front">
+            <svg viewBox="0 0 32 32">
+              <path d="M9 5q0-2 2-1L28 15q2 1 0 2L11 28q-2 1-2-1Z" />
+            </svg>
+          </span>
         </button>
-      </nav>
-      <section id="clips">
-        <div class="row sp">
-          <h2>Your clips <small id="count"></small></h2>
-          <button id="import" class="primary">
-            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>Add
-            videos
-          </button>
-        </div>
-        <p class="small" id="hint"></p>
-        <div id="shots"></div>
-        <div class="line row sp">
-          <div>
-            <h3 id="name">Wide reveal</h3>
-            <small id="shotTime"></small>
+        <div class="create">
+          <h1>Create from a reel</h1>
+          <p>Match the timing and effects of a video with your own clips.</p>
+          <div class="row actions">
+            <button id="upload" class="primary">
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"
+                />
+              </svg>
+              Upload reel
+            </button>
+            <button
+              id="scanSettings"
+              aria-label="Analysis settings"
+              title="Analysis settings"
+            >
+              <svg viewBox="0 0 24 24">
+                <path d="M3 7h3m6 0h9M3 17h9m6 0h3" />
+                <circle cx="9" cy="7" r="3" />
+                <circle cx="15" cy="17" r="3" />
+              </svg>
+            </button>
           </div>
-          <button id="replace">Replace clip</button>
-        </div>
-        <div class="row ctrl" id="order">
-          <span>Move</span>
-          <button class="grow" id="earlier">Earlier</button>
-          <button class="grow" id="later">Later</button>
-        </div>
-        <div class="row ctrl">
-          <span>Effect</span
-          ><select id="effect" class="grow">
-            <option value="cut">Hard cut</option>
-            <option value="fade">Fade through black</option>
-            <option value="flash">Light flash</option>
-            <option value="push">Zoom in</option>
-            <option value="pull">Zoom out</option>
-          </select>
-          <button id="merge" class="plain">Merge next</button>
-        </div>
-        <div class="row ctrl" id="trimRow" hidden>
-          <span>Start at</span
-          ><input
-            type="range"
-            min="0"
-            step=".01"
-            max="1"
-            value="0"
-            id="trim"
-          /><output id="offset"></output>
-        </div>
-        <div class="row ctrl">
-          <span>Zoom</span
-          ><input
-            type="range"
-            min="1"
-            max="3"
-            step=".01"
-            value="1"
-            id="zoom"
-          /><output id="zoomVal"></output>
-        </div>
-        <p id="desc"></p>
-        <div class="row sp" style="margin-top: 8px">
-          <small>Drag the preview to reframe.</small
-          ><button class="plain" id="reset">Reset crop</button>
-        </div>
-      </section>
-      <section id="titles" hidden>
-        <div class="row sp">
-          <h2>Timed text</h2>
-          <label class="small"
-            ><input id="subs" type="checkbox" checked /> Captions</label
+          <small
+            ><svg viewBox="0 0 24 24">
+              <rect x="5" y="10" width="14" height="11" rx="3" />
+              <path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg
+            >Processed on this device</small
           >
         </div>
-        <p class="small">
-          Select a line to preview it. Clear the field to hide it.
-        </p>
-        <div id="cues"></div>
-        <button id="addCue">Add text here</button
-        ><button id="resetText" class="plain small" style="margin-top: 12px">
-          Restore sample text
+      </div>
+      <div class="row sp homeHeading">
+        <h2>Templates</h2>
+        <button id="allTemplates">
+          See all <svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg>
         </button>
-      </section>
-      <section id="sound" hidden>
-        <div class="row sp">
-          <h2>Audio track</h2>
-          <button id="pickSound" class="primary">Add audio</button>
+      </div>
+      <div id="homeList"></div>
+    </section>
+    <div id="workspace" hidden>
+      <header>
+        <button id="backHome" aria-label="Back to home">
+          <svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8" /></svg></button
+        ><strong>Reelcut</strong
+        ><button class="plain right" id="guide">Help</button
+        ><button id="library">Templates</button
+        ><button class="primary" id="export" disabled>Export</button>
+      </header>
+      <section class="project row sp">
+        <div>
+          <span class="tag" id="meta">Loading template</span>
+          <h1 id="projectName">Living.</h1>
         </div>
-        <p id="audioName">
-          Choose audio from Files or extract the soundtrack from a video you
-          own. Individual clips are muted.
-        </p>
-        <div id="mix" hidden>
-          <label class="row ctrl"
-            ><span>Trim in</span
+        <div class="row">
+          <button id="save" aria-label="Save template">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 4h12v17l-6-4-6 4z" /></svg
+            ><span class="extra">Save</span></button
+          ><button id="new" class="primary">
+            <svg viewBox="0 0 24 24"><path d="M12 3V21M3 12H21" /></svg>New Reel
+          </button>
+        </div>
+      </section>
+      <main>
+        <section id="player">
+          <div id="stage">
+            <canvas
+              id="preview"
+              width="1440"
+              height="1080"
+              aria-label="Reel preview. Drag to reframe."
+            ></canvas>
+          </div>
+          <div class="row" id="tools">
+            <button id="play" aria-label="Play from beginning" disabled></button
+            ><button id="rewind" aria-label="Go to start" class="plain">
+              <svg viewBox="0 0 24 24">
+                <path d="M4 5v14M19 5 8 12l11 7Z" />
+              </svg></button
             ><input
-              id="audioTrim"
+              id="seek"
               type="range"
               min="0"
-              max="30"
-              step=".01"
-              value="0"
-            /><output id="audioIn">0.00 s</output></label
-          >
-          <label class="row ctrl"
-            ><span>Volume</span
-            ><input
-              id="volume"
-              type="range"
-              min="0"
-              max="100"
-              step="1"
-              value="100"
-            /><output id="vol">100%</output></label
-          >
-          <label class="toggle"
-            ><input id="fades" type="checkbox" /> Fade in and out</label
-          >
-          <button class="plain" id="removeSound" hidden>Remove audio</button>
-        </div>
-        <button id="fromVideo">Extract from video</button
-        ><input id="videoSound" type="file" accept="video/*" hidden />
-        <p>
-          <a
-            id="original"
-            target="_blank"
-            rel="noopener"
-            href="https://www.instagram.com/reels/audio/29200523502977016/"
-            >Living · Original audio on Instagram</a
-          >
-        </p>
-      </section>
-      <section id="motion" hidden>
-        <h2>Clip effects</h2>
-        <p class="small" id="targetClip"></p>
-        <div id="fxChoices"></div>
-        <p>Choose a clip in the timeline, then tap an effect to preview it.</p>
-      </section>
-      <section id="format" hidden>
-        <h2>Canvas</h2>
-        <p>Choose a frame shape. Drag the preview to position your clip.</p>
-        <div id="formats"></div>
-        <p id="resolution"></p>
-      </section>
-    </aside>
-  </main>
-  <input
-    id="files"
-    type="file"
-    multiple
-    accept="video/*,image/*"
-    hidden
-  /><input id="one" type="file" accept="video/*,image/*" hidden /><input
-    id="audio"
-    type="file"
-    accept="audio/*,.m4a,.mp3,.wav,.aac"
-    hidden
-  />
-  <dialog id="help">
-    <div class="row sp">
-      <h2>Reelcut</h2>
-      <button id="close">Close</button>
+              max="541"
+              value="197"
+              aria-label="Seek"
+            /><time id="clock"></time>
+          </div>
+          <div class="strip" id="strip">
+            <div id="stripInner">
+              <div id="ruler"></div>
+              <div id="timeline"></div>
+              <button id="rail">
+                <canvas id="wave" width="1200" height="60"></canvas
+                ><b id="railName">＋ Add audio</b>
+              </button>
+              <div id="pin"></div>
+            </div>
+          </div>
+          <div class="row info">
+            <select id="layout" aria-label="Aspect ratio">
+              <option value="wide">4:3</option>
+              <option value="tall">9:16</option>
+              <option value="land">16:9</option>
+              <option value="square">1:1</option>
+              <option value="feed">4:5</option>
+            </select>
+            <select id="quality" aria-label="Export quality">
+              <option value="720">720p</option>
+              <option value="1080" selected>1080p</option>
+              <option value="2160">4K</option></select
+            ><small id="size"></small><small class="fps">30 fps</small>
+            <button class="plain right" id="split">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 5h4v14H5zM15 5h4v14h-4zM12 2v20" /></svg
+              >Split
+            </button>
+          </div>
+        </section>
+        <aside>
+          <nav>
+            <button class="on" data-tab="clips">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M3 5h18v14H3zM9 5v14M16 5v14M3 9h6m7 0h5M3 15h6m7 0h5"
+                /></svg
+              >Clips</button
+            ><button data-tab="sound">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M9 18V6l11-3v13M9 18a3 3 0 1 1-3-3h3M20 16a3 3 0 1 1-3-3h3"
+                /></svg
+              >Audio</button
+            ><button data-tab="titles">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 19 10 5l6 14M6 14h8M20 9v10m-1-10h2m-2 10h2" /></svg
+              >Text</button
+            ><button data-tab="motion">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="m11 3 2 7 7 2-7 2-2 7-2-7-7-2 7-2zM19 2v5m-2.5-2.5h5"
+                /></svg
+              >Effects</button
+            ><button data-tab="format">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 5h18v14H3zM8 9H6v2m10 4h2v-2" /></svg
+              >Canvas
+            </button>
+          </nav>
+          <section id="clips">
+            <div class="row sp">
+              <h2>Your clips <small id="count"></small></h2>
+              <button id="import" class="primary">
+                <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>Add
+                videos
+              </button>
+            </div>
+            <p class="small" id="hint"></p>
+            <div id="shots"></div>
+            <div class="line row sp">
+              <div>
+                <h3 id="name">Wide reveal</h3>
+                <small id="shotTime"></small>
+                <small id="autoLabel"></small>
+              </div>
+              <button id="replace">Replace clip</button>
+            </div>
+            <div class="row ctrl" id="order">
+              <span>Move</span>
+              <button class="grow" id="earlier">Earlier</button>
+              <button class="grow" id="later">Later</button>
+            </div>
+            <div class="row ctrl">
+              <span>Effect</span
+              ><select id="effect" class="grow">
+                <option value="template">Auto match</option>
+                <option value="cut">Hard cut</option>
+                <option value="fade">Fade through black</option>
+                <option value="flash">Light flash</option>
+                <option value="push">Zoom in</option>
+                <option value="pull">Zoom out</option>
+              </select>
+              <button id="merge" class="plain">Merge next</button>
+            </div>
+            <div class="row ctrl" id="trimRow" hidden>
+              <span>Start at</span
+              ><input
+                type="range"
+                min="0"
+                step=".01"
+                max="1"
+                value="0"
+                id="trim"
+              /><output id="offset"></output>
+            </div>
+            <div class="row ctrl">
+              <span>Zoom</span
+              ><input
+                type="range"
+                min="1"
+                max="3"
+                step=".01"
+                value="1"
+                id="zoom"
+              /><output id="zoomVal"></output>
+            </div>
+            <p id="desc"></p>
+            <div class="row sp" style="margin-top: 8px">
+              <small>Drag the preview to reframe.</small
+              ><button class="plain" id="reset">Reset crop</button>
+            </div>
+          </section>
+          <section id="titles" hidden>
+            <div class="row sp">
+              <h2>Timed text</h2>
+              <label class="small"
+                ><input id="subs" type="checkbox" checked /> Captions</label
+              >
+            </div>
+            <p class="small">
+              Select a line to preview it. Clear the field to hide it.
+            </p>
+            <div id="cues"></div>
+            <button id="addCue">Add text here</button
+            ><button
+              id="resetText"
+              class="plain small"
+              style="margin-top: 12px"
+            >
+              Restore sample text
+            </button>
+          </section>
+          <section id="sound" hidden>
+            <div class="row sp">
+              <h2>Audio track</h2>
+              <button id="pickSound" class="primary">Add audio</button>
+            </div>
+            <p id="audioName">
+              Choose audio from Files or extract the soundtrack from a video you
+              own. Individual clips are muted.
+            </p>
+            <div id="mix" hidden>
+              <label class="row ctrl"
+                ><span>Trim in</span
+                ><input
+                  id="audioTrim"
+                  type="range"
+                  min="0"
+                  max="30"
+                  step=".01"
+                  value="0"
+                /><output id="audioIn">0.00 s</output></label
+              >
+              <label class="row ctrl"
+                ><span>Volume</span
+                ><input
+                  id="volume"
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="1"
+                  value="100"
+                /><output id="vol">100%</output></label
+              >
+              <label class="toggle"
+                ><input id="fades" type="checkbox" /> Fade in and out</label
+              >
+              <button class="plain" id="removeSound" hidden>
+                Remove audio
+              </button>
+            </div>
+            <button id="fromVideo">Extract from video</button
+            ><input id="videoSound" type="file" accept="video/*" hidden />
+            <p>
+              <a
+                id="original"
+                target="_blank"
+                rel="noopener"
+                href="https://www.instagram.com/reels/audio/29200523502977016/"
+                >Living · Original audio on Instagram</a
+              >
+            </p>
+          </section>
+          <section id="motion" hidden>
+            <h2>Clip effects</h2>
+            <p class="small" id="targetClip"></p>
+            <div id="fxChoices"></div>
+            <p id="matchInfo"></p>
+            <p>
+              Tap an effect to preview it. Auto match restores the template
+              effects for this shot.
+            </p>
+          </section>
+          <section id="format" hidden>
+            <h2>Canvas</h2>
+            <p>Choose a frame shape. Drag the preview to position your clip.</p>
+            <div id="formats"></div>
+            <p id="resolution"></p>
+          </section>
+        </aside>
+      </main>
     </div>
-    <p>
-      <b>New Reel</b> reads the cuts in a reference video or screen recording.
-      Trim away app menus and extra footage first. Clear English text and simple
-      transitions can be estimated. Review the result.
-    </p>
-    <p>
-      <b>Add videos</b> fills sample shots in order. Select a thumbnail to
-      change the start, crop or effect. Short videos freeze on their last frame.
-      Move the playhead to split a shot or merge it with the next.
-    </p>
-    <p>
-      <b>Save template</b> keeps timing, effects and text on this device. Videos
-      and audio stay in memory until you leave. Export the MP4 before closing.
-      Use 720p if your phone struggles.
-    </p>
-    <p>
-      <b>Install on iPhone</b> in Safari using Share, then Add to Home Screen.
-      Open the installed app before saving templates.
-    </p>
-    <details>
-      <summary>Photo credits</summary>
-      <div id="credits"></div>
-    </details>
-  </dialog>
-  <dialog id="start">
-    <form method="dialog">
+    <input
+      id="files"
+      type="file"
+      multiple
+      accept="video/*,image/*"
+      hidden
+    /><input id="one" type="file" accept="video/*,image/*" hidden /><input
+      id="audio"
+      type="file"
+      accept="audio/*,.m4a,.mp3,.wav,.aac"
+      hidden
+    />
+    <dialog id="help">
       <div class="row sp">
-        <h2>New from Reel</h2>
-        <button>Close</button>
+        <h2>Reelcut</h2>
+        <button id="close">Close</button>
       </div>
-    </form>
-    <p>
-      Choose a video or screen recording from Photos. Analysis runs on this
-      device. Your reference stays out of the export.
-    </p>
-    <label class="field"
-      >Cut sensitivity<select id="sensitivity">
-        <option value="1">Balanced</option>
-        <option value=".7">More cuts</option>
-        <option value="1.45">Fewer cuts</option>
-      </select></label
-    >
-    <label class="toggle"
-      ><input id="readText" type="checkbox" checked /> Find English text on
-      screen</label
-    >
-    <small>Optional. Adds processing time. Always review detected text.</small>
-    <p id="warning"></p>
-    <button class="primary full" id="choose">Choose reference video</button>
-  </dialog>
-  <input id="reference" type="file" accept="video/*,.mov,.mp4,.webm" hidden />
-  <dialog id="saver">
-    <form id="saveForm">
-      <h2>Save template</h2>
       <p>
-        Keep cuts, effects, layout and text here. Video and audio files are
-        excluded.
+        <b>Upload reel</b> reads a video or screen recording. Trim away menus
+        first. Auto match estimates cuts, motion, fades, flashes and monochrome
+        shots. Custom filters and complex effects may differ. Tap the sliders to
+        adjust cut sensitivity or skip English text recognition.
       </p>
-      <input
-        required
-        maxlength="48"
-        id="titleInput"
-        aria-label="Template name"
-      />
-      <div class="row">
-        <button type="button" onclick="this.closest('dialog').close()">
-          Cancel</button
-        ><button type="submit" class="primary">Save template</button>
+      <p>
+        <b>Add videos</b> fills sample shots in order. Select a thumbnail to
+        change the start, crop or effect. Short videos freeze on their last
+        frame. Move the playhead to split a shot or merge it with the next.
+      </p>
+      <p>
+        <b>Save template</b> keeps timing, effects and text on this device.
+        Videos and audio stay in memory until you leave. Export the MP4 before
+        closing. Use 720p if your phone struggles.
+      </p>
+      <p>
+        <b>Install on iPhone</b> in Safari using Share, then Add to Home Screen.
+        Open the installed app before saving templates.
+      </p>
+      <details>
+        <summary>Photo credits</summary>
+        <div id="credits"></div>
+      </details>
+    </dialog>
+    <dialog id="start">
+      <form method="dialog">
+        <div class="row sp">
+          <h2>Analysis settings</h2>
+          <button>Close</button>
+        </div>
+      </form>
+      <p>
+        Choose a video or screen recording from Photos. Analysis runs on this
+        device. Your reference stays out of the export.
+      </p>
+      <label class="field"
+        >Cut sensitivity<select id="sensitivity">
+          <option value="1">Balanced</option>
+          <option value=".7">More cuts</option>
+          <option value="1.45">Fewer cuts</option>
+        </select></label
+      >
+      <label class="toggle"
+        ><input id="readText" type="checkbox" checked /> Find English text on
+        screen</label
+      >
+      <small
+        >Optional. Adds processing time. Always review detected text.</small
+      >
+      <p id="warning"></p>
+      <button class="primary full" id="choose">Choose reference video</button>
+    </dialog>
+    <input id="reference" type="file" accept="video/*,.mov,.mp4,.webm" hidden />
+    <dialog id="saver">
+      <form id="saveForm">
+        <h2>Save template</h2>
+        <p>
+          Keep cuts, effects, layout and text here. Video and audio files are
+          excluded.
+        </p>
+        <input
+          required
+          maxlength="48"
+          id="titleInput"
+          aria-label="Template name"
+        />
+        <div class="row">
+          <button type="button" onclick="this.closest('dialog').close()">
+            Cancel</button
+          ><button type="submit" class="primary">Save template</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="shelf">
+      <div class="row sp">
+        <h2>My templates</h2>
+        <button onclick="this.closest('dialog').close()">Close</button>
       </div>
-    </form>
-  </dialog>
-  <dialog id="shelf">
-    <div class="row sp">
-      <h2>My templates</h2>
-      <button onclick="this.closest('dialog').close()">Close</button>
-    </div>
-    <p>Saved on this device. Opening a template replaces the current edit.</p>
-    <div id="list"></div>
-  </dialog>
-  <dialog id="check">
-    <h2 id="checkTitle">Review export</h2>
-    <p id="checkInfo"></p>
-    <div class="row">
-      <button onclick="this.closest('dialog').close()">Back</button
-      ><button id="confirmExport" class="primary">Export MP4</button>
-    </div>
-  </dialog>
-  <dialog id="busy">
-    <h2 id="status"></h2>
-    <progress id="progress" max="542" value="0"></progress>
-    <p id="detail"></p>
-    <div class="row">
-      <button id="cancel">Cancel</button
-      ><a id="download" class="btn" download="Reelcut.mp4" hidden>Save MP4</a
-      ><button class="primary" id="shareVideo" hidden>Share video</button>
-    </div>
-  </dialog>
-  <div role="status" id="notice" hidden></div>
-  <script src="/lib/muxer.js"></script>
-  <script src="/lib/tesseract.min.js"></script>
-  <script src="/render.js"></script>
-  <script src="/editor.js"></script>
-  <script src="/analyze.js"></script>
-  <script src="/studio.js"></script>
-  <script src="/encode.js"></script>
-  <script src="/timeline.js"></script>
+      <p>Saved on this device. Opening a template replaces the current edit.</p>
+      <div id="list"></div>
+    </dialog>
+    <dialog id="check">
+      <h2 id="checkTitle">Review export</h2>
+      <p id="checkInfo"></p>
+      <div class="row">
+        <button onclick="this.closest('dialog').close()">Back</button
+        ><button id="confirmExport" class="primary">Export MP4</button>
+      </div>
+    </dialog>
+    <dialog id="busy">
+      <h2 id="status"></h2>
+      <progress id="progress" max="542" value="0"></progress>
+      <p id="detail"></p>
+      <div class="row">
+        <button id="cancel">Cancel</button
+        ><a id="download" class="btn" download="Reelcut.mp4" hidden>Save MP4</a
+        ><button class="primary" id="shareVideo" hidden>Share video</button>
+      </div>
+    </dialog>
+    <div role="status" id="notice" hidden></div>
+    <script src="/lib/muxer.js"></script>
+    <script src="/lib/tesseract.min.js"></script>
+    <script src="/render.js"></script>
+    <script src="/match.js"></script>
+    <script src="/editor.js"></script>
+    <script src="/analyze.js"></script>
+    <script src="/studio.js"></script>
+    <script src="/encode.js"></script>
+    <script src="/home.js"></script>
+    <script src="/timeline.js"></script>
+  </body>
 </html>

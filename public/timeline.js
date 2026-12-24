@@ -38,6 +38,11 @@ function positionRail(i) {
     strip.scrollLeft = x - strip.clientWidth * 0.4;
 }
 function markEffect(i) {
+  const label = effectName(matches[i]);
+  $("matchInfo").textContent = "Template · " + label;
+  $("autoLabel").hidden = effects[i] !== "template";
+  $("autoLabel").textContent = "Auto match · " + label;
+  $("effect").title = label;
   $("earlier").disabled = i === 0;
   $("later").disabled = i === starts.length - 1;
   $("targetClip").textContent =
@@ -202,4 +207,4 @@ $("removeSound").onclick = () => {
     "Select your own audio or extract it from a video. Clip audio stays muted.";
   drawWave();
 };
-init().catch((e) => msg(e.message));
+init();

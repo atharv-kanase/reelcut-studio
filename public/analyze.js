@@ -25,7 +25,8 @@ function measure(a, b) {
   return 0.75 * diff + 0.25 * Math.min(shift, diff * 3);
 }
 function cutsAt(rows, total, scale) {
-  let peaks = [];
+  const events = lightTransitions(rows, total);
+  let peaks = [...events];
   for (let i = 1; i < rows.length; i++) {
     let { frame, score } = rows[i];
     if (frame < 3 || frame > total - 3) continue;
@@ -35,19 +36,12 @@ function cutsAt(rows, total, scale) {
       .sort((a, b) => a - b);
     let median = around[around.length >> 1];
     let peak = score >= rows[i - 1].score && score > (rows[i + 1]?.score || 0);
-    if (peak && score > scale * 0.085 + median * 1.8)
-      peaks.push({ frame, score, fx: "cut" });
-    let prior = rows[i - 1].light,
-      after = rows[i + 1]?.light ?? 0;
     if (
-      rows[i].light < 18 &&
-      prior >= 18 &&
-      rows.slice(i, i + 14).some((r) => r.light > 35) &&
-      rows.slice(Math.max(0, i - 12), i).some((r) => r.light > 40)
+      peak &&
+      score > scale * 0.085 + median * 1.8 &&
+      !events.some((e) => frame >= e.from && frame <= e.to)
     )
-      peaks.push({ frame, score: 0.68, fx: "fade" });
-    if (rows[i].light > 238 && prior < 180 && after < 180)
-      peaks.push({ frame, score: 0.69, fx: "flash" });
+      peaks.push({ frame, score, fx: "cut" });
   }
   let picks = [{ frame: 0, fx: "cut" }];
   for (const k of peaks.sort((a, b) => b.score - a.score)) {
@@ -56,6 +50,56 @@ function cutsAt(rows, total, scale) {
   }
   return picks.sort((a, b) => a.frame - b.frame);
 }
+// Keep both sides of a short brightness pulse as one measured transition.
+// A longer black interval remains two cuts so it can become a title card.
+function lightTransitions(rows, total) {
+  const events = [];
+  for (let i = 1; i < rows.length - 1; i++) {
+    const white = rows[i].light >= 238;
+    if (!white && rows[i].light > 15) continue;
+    const level = (j) => (white ? 255 - rows[j].light : rows[j].light);
+    const limit = white ? 17 : 15;
+    if (level(i - 1) <= limit) continue;
+    let j = i;
+    while (j + 1 < rows.length && level(j + 1) <= limit) j++;
+    if (j + 1 >= rows.length || rows[j + 1].frame - rows[i].frame > 8) continue;
+    let a = i,
+      b = j;
+    while (
+      a > 0 &&
+      rows[i].frame - rows[a - 1].frame <= 14 &&
+      level(a - 1) > level(a) + 2
+    )
+      a--;
+    while (
+      b + 1 < rows.length &&
+      rows[b + 1].frame - rows[j].frame <= 14 &&
+      level(b + 1) > level(b) + 2
+    )
+      b++;
+    if (Math.min(level(a), level(b)) < (white ? 65 : 38)) continue;
+    const frame = rows[i].frame;
+    if (frame < 3 || frame > total - 3) continue;
+    const lightKeys = [];
+    for (let k = a; k <= b; k++) {
+      const value = level(k) / (k < i ? level(a) : level(b));
+      lightKeys.push([
+        rows[k].frame - frame,
+        Math.round(1000 * Math.max(0, 1 - value)) / 1000,
+      ]);
+    }
+    events.push({
+      frame,
+      score: 1.1,
+      fx: white ? "flash" : "fade",
+      from: rows[a].frame + 1,
+      to: rows[b].frame,
+      lightKeys,
+    });
+    i = j;
+  }
+  return events;
+}
 function nearestLayout(w, h) {
   return Object.keys(ratios).sort(
     (a, b) =>
@@ -63,19 +107,24 @@ function nearestLayout(w, h) {
       Math.abs(Math.log(w / h / ratios[b])),
   )[0];
 }
-async function frames(video, total) {
+async function frames(video, total, file) {
   const canvas = document.createElement("canvas");
-  canvas.width = 40;
-  canvas.height = 36;
+  canvas.width = gridW;
+  canvas.height = gridH;
   const g = canvas.getContext("2d", { willReadFrequently: true }),
     rows = [];
-  let lastSig;
-  function read(frame) {
-    if (rows.length && rows.at(-1).frame >= frame) return;
-    g.drawImage(video, 0, 0, 40, 36);
-    let sig = signature(g.getImageData(0, 0, 40, 36).data);
+  let lastSig,
+    lastMotion = -4;
+  function read(frame, source = video) {
+    if (frame >= total || (rows.length && rows.at(-1).frame >= frame)) return;
+    g.drawImage(source, 0, 0, gridW, gridH);
+    let sig = signature(g.getImageData(0, 0, gridW, gridH).data);
+    const motion = sampleMotion(sig.pixels);
+    if (frame - lastMotion >= 3) lastMotion = frame;
+    else delete motion.plane;
     rows.push({
       frame,
+      ...motion,
       score: lastSig ? measure(lastSig, sig) : 0,
       light: sig.light,
     });
@@ -83,6 +132,23 @@ async function frames(video, total) {
     $("progress").value = frame;
     $("detail").textContent =
       sec(frame) + " / " + sec(total) + " s · Keep this screen open.";
+  }
+  if (window.VideoDecoder) {
+    try {
+      const { scan } = await import("/lib/scan.mjs");
+      await scan(file, gridW, gridH, (seconds, image) => {
+        if (cancelled || seconds >= total / fps) return false;
+        read(Math.round(seconds * fps), image);
+        return true;
+      });
+      if (cancelled || (rows.length && rows.at(-1).frame >= total - 4))
+        return rows;
+    } catch {
+      // Fall back to native playback for unsupported devices, files and codecs.
+    }
+    rows.length = 0;
+    lastSig = undefined;
+    lastMotion = -4;
   }
   read(0);
   if (video.requestVideoFrameCallback) {
@@ -110,7 +176,7 @@ async function frames(video, total) {
           if (cancelled) done();
           else if (++expired > 5) done(Error("stall"));
         }, 550);
-        video.playbackRate = 1.25;
+        video.playbackRate = 1;
         video.play().catch(done);
       });
     } catch {}
@@ -228,9 +294,12 @@ $("choose").onclick = () => $("reference").click();
 $("reference").onchange = async (e) => {
   let file = e.target.files[0];
   e.target.value = "";
-  if (!file) return;
+  await analyzeReference(file);
+};
+async function analyzeReference(file) {
+  if (!file || !canReplace()) return;
   $("start").close();
-  openTask("Detecting cuts");
+  openTask("Detecting cuts and effects");
   let url = URL.createObjectURL(file),
     v;
   try {
@@ -239,7 +308,7 @@ $("reference").onchange = async (e) => {
       throw Error("Use a clip between 0.35 seconds and 3 minutes.");
     const total = Math.round(v.duration * fps);
     $("progress").max = total;
-    let rows = await frames(v, total);
+    let rows = await frames(v, total, file);
     if (cancelled) return;
     let cuts = cutsAt(rows, total, +$("sensitivity").value);
     let cues = [],
@@ -268,6 +337,20 @@ $("reference").onchange = async (e) => {
         break;
       }
     }
+    $("status").textContent = "Matching effects";
+    await loadSamples();
+    if (cancelled) return;
+    $("progress").max = cuts.length;
+    $("progress").value = 0;
+    $("detail").textContent = "Tracing motion in each shot.";
+    const matches = await detectMatches(
+      rows,
+      cuts,
+      total,
+      card,
+      v.videoWidth / v.videoHeight,
+    );
+    if (cancelled) return;
     applyTemplate({
       name: file.name.replace(/\.[^.]+$/, "").slice(0, 48) || "New edit",
       end: total,
@@ -275,7 +358,8 @@ $("reference").onchange = async (e) => {
       finale: afterCard,
       layout: nearestLayout(v.videoWidth, v.videoHeight),
       starts: cuts.map((c) => c.frame),
-      effects: cuts.map((c) => c.fx),
+      effects: cuts.map(() => "template"),
+      matches,
       cues,
       subs: true,
     });
@@ -285,7 +369,7 @@ $("reference").onchange = async (e) => {
           (cuts.length === 1 ? " shot · " : " shots · ") +
           cues.length +
           (cues.length === 1 ? " text cue." : " text cues.") +
-          " Review the cuts and replace the samples.",
+          " Auto match is on. Add your clips.",
     );
   } catch (e) {
     msg(e.message || "Unable to read this video. Try a shorter MP4.");
@@ -298,7 +382,7 @@ $("reference").onchange = async (e) => {
     URL.revokeObjectURL(url);
     $("busy").close();
   }
-};
+}
 function similarText(a, b) {
   const clean = (x) => x.toLowerCase().replace(/[^a-z0-9]/g, "");
   a = clean(a);

@@ -16,7 +16,7 @@ const sources = [
 const $ = (id) => document.getElementById(id),
   cv = $("preview"),
   ctx = cv.getContext("2d", { alpha: false });
-const options = { subs: true, motion: true },
+const options = { subs: true },
   words = cueList.map((c) => c[3]),
   media = [],
   tiles = [],
@@ -96,7 +96,7 @@ function box(i) {
         " s."
       : "Trimmed to fit · Clip audio muted."
     : m.url
-      ? "Photo · Slow zoom"
+      ? "Photo"
       : "Sample photo · Replace with your own footage.";
 }
 function update() {
@@ -293,7 +293,7 @@ function rebuild() {
       ? "Choose a video or photo. It trims to fit."
       : "Choose " +
         starts.length +
-        " videos or photos in order. Each shot trims to fit.";
+        " videos or photos in order. Timing and effects apply automatically.";
   $("projectName").textContent = projectName;
   $("original").hidden = !livingAudio;
   let all = starts.map((_, i) => samples[i % samples.length]);
@@ -371,7 +371,7 @@ function fileModel(el, vid, url) {
     let p = document.createElement("canvas");
     p.width = 256;
     p.height = 192;
-    let r = cropFrame(m, 0, 0, 256, 192);
+    let r = cropFrame(m, 0, 0, 256, 192, true);
     p.getContext("2d").drawImage(el, r.x, r.y, r.w, r.h);
     m.poster = p;
     m.thumb = p.toDataURL("image/jpeg", 0.8);
@@ -433,7 +433,11 @@ async function importFiles(files, pos = null) {
   if (failed.length)
     msg("Could not load " + failed.join(", ") + ". Try H.264 MP4 or JPG.");
   else if (n < list.length) msg("Added " + n + " clips. No more open slots.");
-  else msg(n === 1 ? "Clip added." : "Added " + n + " clips in order.");
+  else
+    msg(
+      (n === 1 ? "Clip added." : "Added " + n + " clips.") +
+        " Template timing and effects applied.",
+    );
 }
 $("import").onclick = () => $("files").click();
 $("replace").onclick = () => $("one").click();
@@ -448,7 +452,10 @@ $("one").onchange = (e) => {
 window.ondragover = (e) => e.preventDefault();
 window.ondrop = (e) => {
   e.preventDefault();
-  if (e.dataTransfer.files.length) importFiles(e.dataTransfer.files);
+  if (!e.dataTransfer.files.length || document.querySelector("dialog[open]"))
+    return;
+  if (!$("home").hidden) analyzeReference(e.dataTransfer.files[0]);
+  else importFiles(e.dataTransfer.files);
 };
 $("guide").onclick = () => {
   stop();
@@ -458,6 +465,7 @@ $("close").onclick = () => $("help").close();
 document.onkeydown = (e) => {
   if (
     e.code === "Space" &&
+    $("home").hidden &&
     !/INPUT|BUTTON|SELECT|A/.test(e.target.tagName) &&
     !document.querySelector("dialog[open]")
   ) {

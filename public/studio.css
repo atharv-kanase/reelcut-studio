@@ -216,6 +216,29 @@ nav button svg {
   gap: 8px;
   flex-wrap: wrap;
 }
+#effect {
+  min-width: 0;
+  flex: 1 1 0;
+  text-overflow: ellipsis;
+}
+#player,
+aside {
+  min-width: 0;
+}
+#matchInfo {
+  color: #b2ceff;
+  font-size: 14px;
+}
+#notice {
+  pointer-events: none;
+}
+#autoLabel {
+  display: block;
+  color: #b2ceff;
+  font-size: 12px;
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+}
 #fxChoices button,
 #formats button {
   border-radius: 11px;

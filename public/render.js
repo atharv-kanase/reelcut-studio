@@ -42,22 +42,35 @@ const sourceTime = (m, f, i) =>
       Math.max(0, m.duration - 0.035),
     ),
   );
-function cropFrame(m, f, i, w, h) {
+function cropFrame(m, f, i, w, h, plain = false) {
   const t = cap((f - starts[i]) / len(i), 0, 1);
+  const { fx, path } = plain ? {} : applied(i);
+  const motion = path ? framing(path, f - starts[i], w, h) : null;
   const z =
     m.zoom *
-    (effects[i] === "push"
-      ? 1 + 0.17 * t
-      : effects[i] === "pull"
-        ? 1 + 0.17 * (1 - t)
-        : 1) *
-    (m.video || !options.motion
-      ? 1
-      : 1 + (0.012 + 0.048 * Math.min(1, len(i) / 80)) * (i % 2 ? t : 1 - t));
+    (motion?.z ?? 1) *
+    (fx === "push" ? 1 + 0.17 * t : fx === "pull" ? 1 + 0.17 * (1 - t) : 1);
   const s = Math.max(w / m.w, h / m.h) * z;
   const a = m.w * s,
     b = m.h * s;
-  return { x: (w - a) * m.x, y: (h - b) * m.y, w: a, h: b };
+  const safeW = w * (motion?.z ?? 1),
+    safeH = h * (motion?.z ?? 1);
+  return {
+    x: (w - safeW) / 2 + (safeW - a) * m.x,
+    y: (h - safeH) / 2 + (safeH - b) * m.y,
+    w: a,
+    h: b,
+    motion,
+  };
+}
+function overlayAt(i, f) {
+  const m = applied(i),
+    d = f - starts[i];
+  if (!m || (m.fx !== "fade" && m.fx !== "flash")) return 0;
+  if (m.lightKeys) return interpolateKeys(m.lightKeys, d)[1];
+  if (m.fx === "flash") return d < 0 ? 0 : cap(0.8 - d / 6, 0, 1);
+  const n = Math.max(1, Math.min(8, Math.floor(len(d < 0 ? i - 1 : i) / 2)));
+  return cap(1 - Math.abs(d) / n, 0, 1);
 }
 function frameArt(c, f) {
   const W = c.canvas.width,
@@ -69,24 +82,34 @@ function frameArt(c, f) {
   if (i >= 0) {
     let m = media[i],
       r = cropFrame(m, f, i, W, H);
+    c.save();
+    if (r.motion) {
+      c.translate(W / 2 + r.motion.x, H / 2 + r.motion.y);
+      c.rotate(r.motion.r);
+      c.translate(-W / 2, -H / 2);
+    }
     if (m.el && (!m.video || m.el.readyState >= 2)) {
       c.drawImage(m.el, r.x, r.y, r.w, r.h);
     } else if (m.poster) c.drawImage(m.poster, 0, 0, W, H);
-  }
-  if (i >= 0) {
-    const n = Math.max(1, Math.min(8, Math.floor(len(i) / 2))),
-      x = f - starts[i],
-      y = stops[i] - f - 1;
-    const fade = effects[i] === "fade" ? 1 - x / n : 0;
-    const tail = effects[i + 1] === "fade" ? 1 - y / n : 0;
-    if (fade > 0 || tail > 0 || (effects[i] === "flash" && x < 5)) {
+    c.restore();
+    if (applied(i).mono) {
       c.save();
-      c.globalAlpha = cap(
-        Math.max(fade, tail, effects[i] === "flash" ? 0.8 - x / 6 : 0),
-        0,
-        1,
-      );
-      c.fillStyle = effects[i] === "flash" && x < 5 ? "#fff" : "#000";
+      c.globalCompositeOperation = "saturation";
+      c.fillStyle = "#888";
+      c.fillRect(0, 0, W, H);
+      c.restore();
+    }
+    const head = overlayAt(i, f),
+      tail = stops[i] === starts[i + 1] ? overlayAt(i + 1, f) : 0;
+    const edges = applied(i).edges;
+    const edge = edges ? interpolateKeys(edges, f - starts[i])[1] : 0;
+    if (head > 0 || tail > 0 || edge > 0) {
+      c.save();
+      c.globalAlpha = Math.max(head, tail, edge);
+      c.fillStyle =
+        edge < c.globalAlpha && applied(tail > head ? i + 1 : i).fx === "flash"
+          ? "#fff"
+          : "#000";
       c.fillRect(0, 0, W, H);
       c.restore();
     }
