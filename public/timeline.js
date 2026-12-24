@@ -38,11 +38,28 @@ function positionRail(i) {
     strip.scrollLeft = x - strip.clientWidth * 0.4;
 }
 function markEffect(i) {
+  $("earlier").disabled = i === 0;
+  $("later").disabled = i === starts.length - 1;
   $("targetClip").textContent =
     "Shot " + pad(i + 1) + " · " + sec(len(i)) + " s";
   for (const b of $("fxChoices").children)
     b.classList.toggle("picked", b.dataset.fx === effects[i]);
 }
+function moveClip(delta) {
+  const i = active,
+    j = active + delta;
+  if (j < 0 || j >= media.length) return;
+  stop();
+  [media[i], media[j]] = [media[j], media[i]];
+  for (const n of [i, j]) {
+    const m = media[n];
+    m.start = Math.max(0, Math.min(m.start, m.duration - len(n) / fps));
+    thumb(n);
+  }
+  jump(starts[j]);
+}
+$("earlier").onclick = () => moveClip(-1);
+$("later").onclick = () => moveClip(1);
 function markLayout() {
   for (const b of $("formats").children)
     b.classList.toggle("picked", b.dataset.layout === $("layout").value);

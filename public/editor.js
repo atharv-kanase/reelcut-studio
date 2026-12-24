@@ -289,7 +289,7 @@ function rebuild() {
     starts.length +
     " videos or photos in order. Each shot trims to fit.";
   $("projectName").textContent = projectName;
-  $("original").hidden = black === endFrame;
+  $("original").hidden = !livingAudio;
   let all = starts.map((_, i) => samples[i % samples.length]);
   all.forEach((img, i) => {
     media[i] ??= model(img, false);

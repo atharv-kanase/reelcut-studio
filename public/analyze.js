@@ -140,13 +140,27 @@ async function readWords(video, cuts, total) {
   let worker,
     found = [];
   try {
-    worker = await Tesseract.createWorker("eng", 1, {
+    const attempt = Tesseract.createWorker("eng", 1, {
       workerPath: location.origin + "/lib/worker.min.js",
       corePath: location.origin + "/lib/tesseract-core-lstm.wasm.js",
       langPath: location.origin + "/lib",
       workerBlobURL: false,
       cacheMethod: "none",
     });
+    let timeout;
+    try {
+      worker = await Promise.race([
+        attempt,
+        new Promise((_, reject) => {
+          timeout = setTimeout(() => reject(Error("OCR timeout")), 35000);
+        }),
+      ]);
+    } catch (error) {
+      attempt.then((w) => w.terminate()).catch(() => {});
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+    }
     await worker.setParameters({ tessedit_pageseg_mode: "11" });
     const canvas = document.createElement("canvas"),
       g = canvas.getContext("2d", { willReadFrequently: true });
@@ -299,5 +313,5 @@ function similarText(a, b) {
       );
     row = next;
   }
-  return row[b.length] <= Math.max(a.length, b.length) * 0.23;
+  return row[b.length] <= Math.max(a.length, b.length) * 0.3;
 }

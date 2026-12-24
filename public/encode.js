@@ -32,7 +32,7 @@ $("shareVideo").onclick = async () => {
 async function exportMovie() {
   stop();
   openTask("Exporting MP4");
-  let encoder, ae, err;
+  let encoder, err;
   const cfg = {
     codec: "avc1.420028",
     width: outWidth,
@@ -46,12 +46,6 @@ async function exportMovie() {
           : 5500000,
     latencyMode: "realtime",
     avc: { format: "avc" },
-  };
-  const audioCfg = {
-    codec: "mp4a.40.2",
-    numberOfChannels: 2,
-    sampleRate: 48000,
-    bitrate: 160000,
   };
   try {
     let supported = false;
@@ -163,7 +157,7 @@ async function exportMovie() {
     $("detail").textContent =
       err?.message || e.message || "Try Chrome or Edge.";
   } finally {
-    for (const e of [encoder, ae]) if (e && e.state !== "closed") e.close();
+    if (encoder && encoder.state !== "closed") encoder.close();
     $("progress").hidden = true;
     $("cancel").textContent = "Close";
     jump(f, started);

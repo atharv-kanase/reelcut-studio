@@ -9,11 +9,13 @@ let outWidth = 1440,
   outHeight = 1080,
   effects = starts.map(() => "cut"),
   projectName = "Living.",
+  livingAudio = true,
   samples = [],
   storeKey = "reelcut.v1";
 function snapshot(name) {
   return {
     name,
+    livingAudio,
     end: endFrame,
     black,
     finale,
@@ -58,6 +60,7 @@ function applyTemplate(t, isStart = false) {
   media.forEach(discard);
   media.length = 0;
   projectName = t.name;
+  livingAudio = !!t.livingAudio;
   endFrame = t.end;
   black = t.black;
   finale = t.finale;
