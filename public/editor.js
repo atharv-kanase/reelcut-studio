@@ -283,11 +283,17 @@ function rebuild() {
   tiles.length = parts.length = 0;
   $("progress").max = endFrame;
   $("seek").max = endFrame - 1;
-  $("meta").textContent = starts.length + " shots  /  " + sec(endFrame) + " s";
-  $("hint").textContent =
-    "Choose " +
+  $("meta").textContent =
     starts.length +
-    " videos or photos in order. Each shot trims to fit.";
+    (starts.length === 1 ? " shot  /  " : " shots  /  ") +
+    sec(endFrame) +
+    " s";
+  $("hint").textContent =
+    starts.length === 1
+      ? "Choose a video or photo. It trims to fit."
+      : "Choose " +
+        starts.length +
+        " videos or photos in order. Each shot trims to fit.";
   $("projectName").textContent = projectName;
   $("original").hidden = !livingAudio;
   let all = starts.map((_, i) => samples[i % samples.length]);

@@ -282,9 +282,10 @@ $("reference").onchange = async (e) => {
     msg(
       warning ||
         cuts.length +
-          " shots · " +
+          (cuts.length === 1 ? " shot · " : " shots · ") +
           cues.length +
-          " text cues. Review the cuts and replace the samples.",
+          (cues.length === 1 ? " text cue." : " text cues.") +
+          " Review the cuts and replace the samples.",
     );
   } catch (e) {
     msg(e.message || "Unable to read this video. Try a shorter MP4.");

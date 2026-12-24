@@ -213,7 +213,7 @@ function fillList() {
       t.name +
       " · " +
       t.starts.length +
-      " shots" +
+      (t.starts.length === 1 ? " shot" : " shots") +
       (t === builtin ? " · Sample" : "");
     load.onclick = () => {
       if (
@@ -250,7 +250,12 @@ $("export").onclick = () => {
   let count = media.filter((m) => !m.url).length;
   $("checkInfo").textContent = [
     outWidth + " × " + outHeight + " at 30 fps.",
-    count ? count + " sample shots will be included." : "All shots replaced.",
+    count
+      ? count +
+        (count === 1
+          ? " sample shot will be included."
+          : " sample shots will be included.")
+      : "All shots replaced.",
     track ? "Soundtrack included." : "Silent video.",
     outWidth * outHeight > 3000000
       ? "4K needs more memory and a compatible device."

@@ -150,8 +150,8 @@ async function exportMovie() {
       " MB · " +
       (track ? "Soundtrack included" : "Silent · add the sound in Instagram") +
       " · " +
-      media.filter((m) => !m.url).length +
-      " sample shots remaining.";
+      "Sample shots remaining · " +
+      media.filter((m) => !m.url).length;
   } catch (e) {
     $("status").textContent = "Export stopped";
     $("detail").textContent =
