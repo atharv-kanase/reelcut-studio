@@ -269,6 +269,7 @@ function effectName(m) {
     [
       names[m.fx] ?? (m.edges ? "Fade" : ""),
       m.path?.label,
+      m.step ? "Stepped motion" : "",
       m.mono ? "Black & white" : "",
     ]
       .filter(Boolean)

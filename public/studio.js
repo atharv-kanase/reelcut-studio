@@ -5,7 +5,8 @@ const ratios = {
   square: 1,
   feed: 4 / 5,
 };
-let outWidth = 1440,
+let sourceFrame = null,
+  outWidth = 1440,
   outHeight = 1080,
   effects = starts.map(() => "template"),
   matches = starts.map((_, i) => sampleMotionEffect(i)),
@@ -44,13 +45,17 @@ function snapshot(name) {
     effects: [...effects],
     matches: matches.map((m) => ({ ...m })),
     layout: $("layout").value,
+    sourceFrame,
     subs: options.subs,
-    cues: cueList.map(([a, b, k], i) => [a, b, k, words[i]]),
+    cues: cueList.map(([a, b, k, , style], i) => [a, b, k, words[i], style]),
   };
 }
 const builtin = snapshot("Living.");
 function dimensions() {
-  let ratio = ratios[$("layout").value],
+  let ratio =
+      $("layout").value === "source"
+        ? sourceFrame.width / sourceFrame.height
+        : ratios[$("layout").value],
     height = +$("quality").value;
   let pair = (h) =>
     ratio < 1
@@ -60,6 +65,17 @@ function dimensions() {
   [cv.width, cv.height] = pair(720);
   $("size").textContent = outWidth + " × " + outHeight;
   $("resolution").textContent = outWidth + " × " + outHeight + " · 30 fps";
+  $("composition").textContent =
+    sourceFrame && $("layout").value === "source"
+      ? "Original canvas · " +
+        sourceFrame.width +
+        " × " +
+        sourceFrame.height +
+        " · Picture " +
+        sourceFrame.w +
+        " × " +
+        sourceFrame.h
+      : "Choose a frame shape. Drag the preview to position your clip.";
   markLayout();
 }
 $("layout").onchange = $("quality").onchange = () => {
@@ -69,6 +85,7 @@ $("layout").onchange = $("quality").onchange = () => {
 };
 function discard(m) {
   if (!m?.url) return;
+  if (m.shared && --m.shared.uses > 0) return;
   if (m.video) {
     m.el.onseeked = null;
     m.el.removeAttribute("src");
@@ -78,6 +95,7 @@ function discard(m) {
 }
 function applyTemplate(t) {
   stop();
+  $("notice").hidden = true;
   $("removeSound").click();
   media.forEach(discard);
   media.length = 0;
@@ -98,7 +116,17 @@ function applyTemplate(t) {
   shotNames = starts.map((_, i) => "Shot " + pad(i + 1));
   cueList = t.cues.map((c) => c.slice());
   words.splice(0, words.length, ...cueList.map((c) => c[3]));
+  sourceFrame = t.sourceFrame ?? null;
+  const original = $("layout").querySelector('[value="source"]');
+  const format = $("formats").querySelector('[data-layout="source"]');
+  original.hidden = format.hidden = !sourceFrame;
+  if (sourceFrame) {
+    original.textContent = "Original";
+    format.textContent =
+      "Original · " + sourceFrame.width + " × " + sourceFrame.height;
+  }
   $("layout").value = t.layout;
+  for (const cue of cueList) if (cue[4]?.ink) loadInk(cue[4]);
   $("subs").checked = options.subs = t.subs;
   active = 0;
   openEditor();
@@ -118,6 +146,9 @@ function drawCues() {
     let [w, a, b] = row.querySelectorAll("input"),
       k = row.querySelector("select");
     w.value = words[i];
+    if (cue[4]?.ink)
+      w.title =
+        "Using the lettering from your reel. Editing uses a substitute font.";
     a.value = sec(cue[0]);
     b.value = sec(cue[1]);
     k.value = cue[2];

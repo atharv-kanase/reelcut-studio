@@ -273,7 +273,8 @@ button.picked {
   #stage {
     height: min(64vw, 33svh, 380px);
   }
-  body:has(#layout option[value="tall"]:checked) #stage {
+  body:has(#layout option[value="tall"]:checked) #stage,
+  body:has(#layout option[value="source"]:checked) #stage {
     height: min(41svh, 460px);
   }
   .project {

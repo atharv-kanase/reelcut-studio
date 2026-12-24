@@ -153,9 +153,14 @@ function tick(now) {
     if (media[last]?.video) media[last].el.pause();
     if (m?.video) {
       m.el.currentTime = sourceTime(m, f, i);
-      m.el.play().catch(() => {});
+      if (!applied(i).step) m.el.play().catch(() => {});
     }
     last = i;
+  }
+  if (m?.video && applied(i).step) {
+    const t = sourceTime(m, f, i);
+    if (!m.el.seeking && Math.abs(m.el.currentTime - t) > 0.001)
+      m.el.currentTime = t;
   }
   paint();
   rid = requestAnimationFrame(tick);
@@ -202,12 +207,14 @@ cv.onpointerdown = (e) => {
   if (indexFor(f) < 0) return;
   stop();
   let m = media[active];
+  const size = pictureRect(cv);
   drag = {
     x: e.clientX,
     y: e.clientY,
     px: m.x,
     py: m.y,
-    r: cropFrame(m, f, active, cv.width, cv.height),
+    size,
+    r: cropFrame(m, f, active, size.w, size.h),
   };
   cv.setPointerCapture(e.pointerId);
 };
@@ -215,15 +222,15 @@ cv.onpointermove = (e) => {
   if (!drag) return;
   let m = media[active],
     s = cv.width / cv.getBoundingClientRect().width;
-  if (drag.r.w > cv.width + 0.1)
+  if (drag.r.w > drag.size.w + 0.1)
     m.x = cap(
-      drag.px - ((e.clientX - drag.x) * s) / (drag.r.w - cv.width),
+      drag.px - ((e.clientX - drag.x) * s) / (drag.r.w - drag.size.w),
       0,
       1,
     );
-  if (drag.r.h > cv.height + 0.1)
+  if (drag.r.h > drag.size.h + 0.1)
     m.y = cap(
-      drag.py - ((e.clientY - drag.y) * s) / (drag.r.h - cv.height),
+      drag.py - ((e.clientY - drag.y) * s) / (drag.r.h - drag.size.h),
       0,
       1,
     );
@@ -263,8 +270,10 @@ function thumb(i) {
   b.title = pad(i + 1) + " · " + shotNames[i] + " · " + sec(len(i)) + " s";
   b.ariaLabel = b.title;
   refreshStrip();
-  $("count").textContent =
-    media.filter((x) => x.url).length + " / " + starts.length + " added";
+  const added = media.filter((x) => x?.url).length;
+  $("count").textContent = added + " / " + starts.length + " added";
+  $("import").hidden = added === starts.length;
+  $("nextAudio").hidden = added !== starts.length;
 }
 function segment(i, n) {
   let b = button("timeline", () => jump(i < 0 ? black : starts[i]));
@@ -293,7 +302,13 @@ function rebuild() {
       ? "Choose a video or photo. It trims to fit."
       : "Choose " +
         starts.length +
-        " videos or photos in order. Timing and effects apply automatically.";
+        " clips in order, or one video at least " +
+        (
+          Math.ceil(
+            (starts.reduce((sum, _, i) => sum + len(i), 0) / fps) * 10,
+          ) / 10
+        ).toFixed(1) +
+        " s long to fill them all.";
   $("projectName").textContent = projectName;
   $("original").hidden = !livingAudio;
   let all = starts.map((_, i) => samples[i % samples.length]);
@@ -376,7 +391,7 @@ function fileModel(el, vid, url) {
     m.poster = p;
     m.thumb = p.toDataURL("image/jpeg", 0.8);
     el.onseeked = () => {
-      if (!playing && !$("busy").open && media[indexFor(f)] === m) paint();
+      if (!playing && !$("busy").open && media[indexFor(f)]?.el === el) paint();
     };
   }
   return m;
@@ -407,12 +422,26 @@ async function importFiles(files, pos = null) {
       let el = vid ? await loadVideo(url) : await pic(url),
         m = fileModel(el, vid, url),
         old = media[i];
-      if (old.url) {
-        if (old.video) {
-          old.el.removeAttribute("src");
-          old.el.load();
+      if (old.url) discard(old);
+      if (vid) m.file = file;
+      // One long video can cover all open slots. Share one decoder and URL
+      // but keep crop and start time independent for each replacement.
+      if (
+        pos === null &&
+        list.length === 1 &&
+        vid &&
+        order.length > 1 &&
+        el.duration * fps + 0.01 >= order.reduce((sum, k) => sum + len(k), 0)
+      ) {
+        m.shared = { uses: order.length };
+        let offset = 0;
+        for (const k of order) {
+          media[k] = { ...m, start: offset / fps };
+          offset += len(k);
+          thumb(k);
         }
-        URL.revokeObjectURL(old.url);
+        n = order.length;
+        break;
       }
       media[i] = m;
       thumb(i);
@@ -433,13 +462,16 @@ async function importFiles(files, pos = null) {
   if (failed.length)
     msg("Could not load " + failed.join(", ") + ". Try H.264 MP4 or JPG.");
   else if (n < list.length) msg("Added " + n + " clips. No more open slots.");
-  else
-    msg(
-      (n === 1 ? "Clip added." : "Added " + n + " clips.") +
-        " Template timing and effects applied.",
-    );
+  else if (media.every((m) => m.url)) {
+    $("hint").textContent = "All clips ready. Add audio or export.";
+    $("notice").hidden = true;
+  } else msg(n === 1 ? "Clip added." : "Added " + n + " clips.");
 }
 $("import").onclick = () => $("files").click();
+$("nextAudio").onclick = () => {
+  audioTab();
+  if (!track) $("audio").click();
+};
 $("replace").onclick = () => $("one").click();
 $("files").onchange = (e) => {
   importFiles(e.target.files);

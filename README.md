@@ -17,7 +17,7 @@ No account or installation required. Start with **Upload reel**, or pick **Livin
 
 1. **Choose a reference.** Tap **Upload reel** and select a video or screen recording you have permission to use. Trim away app menus and extra footage first. Use a file your browser can play, between 0.35 seconds and 3 minutes long. The sliders next to Upload reel control cut sensitivity and English text detection.
 2. **Check the timing.** Play the template with the sample shots. Move the playhead to a missed cut and tap **Split**. Select a shot and use **Merge next** to remove an extra cut.
-3. **Add your footage.** Tap **Add videos** to fill the slots in order. **Replace clip** changes just the selected shot. Each slot applies its own timing and effects, even when you move a clip. Use **Effects → Auto match** to restore detected effects after a manual override. A short clip holds its last frame. Review the timeline for leftover sample shots.
+3. **Add your footage.** Tap **Add videos** and choose one video long enough to cover all open shots, or select separate clips in order. Reelcut automatically divides a long video across the slots. **Replace clip** changes just the selected shot. Each slot keeps its own timing and effects. Use **Effects → Auto match** to undo an effect override. A short clip holds its last frame. Review the timeline for leftover sample shots.
 4. **Edit the text and sound.** Correct any captions in **Text**. In **Audio**, choose **Add audio** or **Extract from video** to use a soundtrack you have rights to. Adjust its start, volume and fades. The camera audio from your replacement clips stays muted.
 5. **Export.** Select **Export**, pick a quality, then choose **Export MP4**. Use **Save MP4** or **Share video** where available.
 
@@ -27,14 +27,22 @@ No account or installation required. Start with **Upload reel**, or pick **Livin
 
 Open [Reelcut in Safari](https://reelcut-studio-7m4k.vercel.app/), tap **Share → Add to Home Screen**, enable **Open as Web App** if shown, then tap **Add**. Launch it from the new icon before saving templates. Safari and the Home Screen app can have separate storage.
 
+### Matching a reference
+
+**Original** keeps the source aspect ratio, including a centered picture inside detected dark borders. To fill a different canvas, choose an aspect ratio in **Canvas**.
+
+Reelcut also includes a measured timing profile for the 18-second **Living.** edit. Matching requires a specific pattern of cuts, picture shape and a black title interval. When recognized, it uses 13 shots, stepped motion in the city sequence, a title card and the final fade. With text detection enabled, it builds nine timed layers from the lettering in your file. The built-in sample remains a separate demonstration.
+
+Where letters can be isolated, Reelcut saves their shapes as transparency masks. This preserves the look of unchanged words without installing a font. Rewriting text uses an approximate font. Compression, low contrast and moving backgrounds can leave imperfect edges. Upload the reference again to analyze it with the updated editor. Older saved templates have no lettering masks.
+
 ### How it works and where it can miss
 
 - **Timing.** Reelcut reads frames in order where WebCodecs decoding is supported, with a browser playback fallback. Frame differences and color distributions help identify cuts, flashes, fades and a black title interval.
 - **Effects.** Auto match tracks motion across textured areas to estimate zoom, pan and rotation. It also recognizes monochrome shots and samples brightness changes for flashes and fades. A rendered video does not include the original editing controls. Camera movement, subject movement and applied effects can look alike. Custom filters, masks, speed ramps and complex transitions may be missed.
 - **Text.** Optional English optical character recognition (OCR) reads visible words. Disable it for a faster scan. It cannot transcribe speech.
-- **Formats.** Start with a local MP4, MOV or WebM file. Instagram links and Instagram Edits project files are unsupported. The reference supplies timing and optional text. Its video and sound are never inserted into the output.
+- **Formats.** Start with a local MP4, MOV or WebM file. Instagram links and Instagram Edits project files are unsupported. The reference supplies timing, framing, effects and optional text layers. It does not become a video or sound track.
 - **Export.** The editor uses WebCodecs for H.264 MP4 at 30 fps, with stereo AAC at 48 kHz when a soundtrack is added. Try 720p first on phones. Higher resolutions (1080p and 4K) depend on browser support and available memory.
-- **Privacy.** The app processes media on your device without uploading it. Templates are local to the site and browser where you saved them. Clearing site data removes them. There is no cloud backup or sync.
+- **Privacy and cost.** The browser loads the app, fonts, OCR models and codecs from its host. Analysis, mixing and export use your device. There is no external AI API, token balance or API key required to make edits. The editor does not upload your media. Saved templates include local text masks and settings. Clearing site data removes them. There is no cloud backup or sync.
 
 ## Run locally
 
@@ -60,7 +68,7 @@ For a pull request, work on a branch in your fork. Run `node --test` with a rece
 
 | Area | Files |
 | --- | --- |
-| Reference analysis, motion and text recognition | [analyze.js](public/analyze.js), [match.js](public/match.js), [scan-source.js](scan-source.js) |
+| Reference analysis, motion and text recognition | [analyze.js](public/analyze.js), [composition.js](public/composition.js), [match.js](public/match.js), [scan-source.js](scan-source.js) |
 | Home and preset gallery | [home.js](public/home.js), [home.css](public/home.css) |
 | Template storage and controls | [studio.js](public/studio.js), [editor.js](public/editor.js) |
 | Frame timing and canvas drawing | [timeline.js](public/timeline.js), [render.js](public/render.js) |
@@ -74,11 +82,10 @@ Only needed when changing these modules or their dependencies. Run from the repo
 
 ```sh
 npm install --no-save --package-lock=false esbuild@0.28.2 mediabunny@1.66.8 @mediabunny/aac-encoder@1.66.8
-npx esbuild audio-source.js --bundle --minify --format=esm --outfile=public/lib/audio.mjs
-npx esbuild scan-source.js --bundle --minify --format=esm --outfile=public/lib/scan.mjs
+npx esbuild audio=audio-source.js scan=scan-source.js --bundle --minify --format=esm --splitting --outdir=public/lib --out-extension:.js=.mjs --chunk-names=shared/[hash]
 ```
 
-Include the rebuilt file with source changes and keep the bundled license notices up to date.
+Build both entry points together so they use the same Mediabunny instance. Commit the two bundles and their referenced chunks in `public/lib/shared` with source changes. Keep the bundled license notices up to date.
 
 </details>
 

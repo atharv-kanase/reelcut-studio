@@ -3,9 +3,76 @@ const test = require("node:test"),
 const fs = require("node:fs"),
   vm = require("node:vm");
 const context = vm.createContext({ $: () => ({}) });
-for (const f of ["render", "match", "analyze"])
+for (const f of ["render", "match", "composition", "analyze"])
   vm.runInContext(fs.readFileSync("public/" + f + ".js", "utf8"), context);
 const run = (s) => vm.runInContext(s, context);
+test("letterboxed source keeps its inner 4:3 picture inside the outer 9:16 canvas", () => {
+  const w = 576,
+    h = 1024;
+  const data = new Uint8Array(w * h * 4);
+  data.fill(127, 296 * w * 4, 728 * w * 4);
+  const bounds = context.matteBounds(data, w, h);
+  assert.equal(bounds.y, 296);
+  assert.equal(bounds.x, 0);
+  const target = vm.createContext({
+    sourceFrame: { x: 0, y: 296, w: 576, h: 432, width: w, height: h },
+    $: () => ({ value: "source" }),
+  });
+  vm.runInContext(fs.readFileSync("public/composition.js", "utf8"), target);
+  for (const width of [720, 1080]) {
+    const p = target.pictureRect({ width, height: (width * 16) / 9 });
+    assert.equal(p.h, (width * 3) / 4);
+    assert.equal(p.y, (width * 296) / 576);
+  }
+  data.fill(120);
+  assert.equal(context.matteBounds(data, w, h).y, 0);
+});
+test("profile requires independent cuts, aspect and dark interval", () => {
+  const frames = new Set([
+    198, 275, 282, 296, 304, 359, 365, 380, 387, 394, 399, 420, 469,
+  ]);
+  const rows = Array.from({ length: 542 }, (_, frame) => ({
+    frame,
+    light: frame >= 420 && frame < 469 ? 4 : 96,
+    score: frames.has(frame) ? 0.3 : 0,
+  }));
+  const box = { w: 576, h: 432 };
+  assert.equal(context.isLiving(rows, 542, box), true);
+  assert.equal(context.isLiving(rows, 542, { w: 576, h: 1024 }), false);
+  assert.equal(
+    context.isLiving(
+      rows.map((r) => ({ ...r, light: 80 })),
+      542,
+      box,
+    ),
+    false,
+  );
+  assert.equal(
+    context.isLiving(
+      rows.map((r) => ({ ...r, score: 0 })),
+      542,
+      box,
+    ),
+    false,
+  );
+  assert.equal(run("livingCuts.length"), 13);
+  assert.equal(run("livingLines.length"), 9);
+  assert.equal(run("livingLines.filter(([a,b])=>a<=263&&263<b).length"), 2);
+});
+test("stepped motion holds the same five frames across the city sequence", () => {
+  const vm2 = vm.createContext({
+    effects: ["template"],
+    applied: () => ({ step: { offset: 1, every: 5 } }),
+  });
+  vm.runInContext(
+    fs.readFileSync("public/render.js", "utf8") + "\nstarts=[304]",
+    vm2,
+  );
+  assert.deepEqual(
+    [304, 305, 306, 309, 310, 314, 315].map((f) => vm2.shotFrame(f, 0)),
+    [0, 1, 1, 1, 6, 6, 11],
+  );
+});
 test("sample frame coverage and title card", () => {
   assert.equal(run("starts.length"), 13);
   assert.equal(run("endFrame"), 542);

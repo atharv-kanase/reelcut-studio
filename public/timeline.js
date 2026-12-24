@@ -107,6 +107,10 @@ function mixedTrack() {
     const data = mixed.getChannelData(n),
       input = track.getChannelData(Math.min(n, track.numberOfChannels - 1));
     const fade = $("fades").checked ? Math.min(frames / 2, rate * 0.42) : 0;
+    if (!fade && gain === 1) {
+      data.set(input.subarray(from, from + frames));
+      continue;
+    }
     for (let i = 0; i < frames; i++)
       data[i] =
         (input[from + i] || 0) *
@@ -118,7 +122,7 @@ function mixedTrack() {
 function startTrack(time) {
   let buffer = mixedTrack();
   if (time >= buffer.duration) return;
-  ac.resume();
+  ac.resume().catch(() => msg("Tap play again to enable audio."));
   song = ac.createBufferSource();
   song.buffer = buffer;
   song.connect(ac.destination);
@@ -159,7 +163,9 @@ $("audio").onchange = $("videoSound").onchange = async (e) => {
   $("cancel").hidden = true;
   try {
     ac ??= new AudioContext({ sampleRate: 48000 });
-    await ac.resume();
+    // Decoding doesn't need permission to start speaker playback. An iPhone
+    // may leave resume() pending after the file picker has dismissed.
+    import("/lib/audio.mjs").catch(() => {});
     const buffer = await ac.decodeAudioData(await file.arrayBuffer());
     track = buffer;
     mixed = null;
@@ -174,9 +180,12 @@ $("audio").onchange = $("videoSound").onchange = async (e) => {
     $("audioName").textContent =
       file.name + " · " + track.duration.toFixed(2) + " s";
     $("railName").textContent = file.name;
+    $("nextAudio").textContent = "Edit audio";
     $("removeSound").hidden = $("mix").hidden = false;
     drawWave();
     jump(0);
+    $("notice").hidden = true;
+    window.scrollTo(0, 0);
   } catch {
     msg("Unable to decode this file. Choose an MP3, WAV or M4A from Files.");
   } finally {
@@ -203,6 +212,7 @@ $("removeSound").onclick = () => {
   gain = 1;
   $("removeSound").hidden = $("mix").hidden = true;
   $("railName").textContent = "＋ Add audio";
+  $("nextAudio").textContent = "Add audio";
   $("audioName").textContent =
     "Select your own audio or extract it from a video. Clip audio stays muted.";
   drawWave();

@@ -1,5 +1,5 @@
-// Analyze low-resolution RGB cells and a color distribution. Reference pixels
-// are discarded at the end of analysis and never become export media.
+// Analyze the inner picture. The template can retain isolated lettering,
+// timing and geometry, never the full video or a reference audio track.
 function signature(pixels) {
   const hist = new Float32Array(64);
   let light = 0;
@@ -100,14 +100,7 @@ function lightTransitions(rows, total) {
   }
   return events;
 }
-function nearestLayout(w, h) {
-  return Object.keys(ratios).sort(
-    (a, b) =>
-      Math.abs(Math.log(w / h / ratios[a])) -
-      Math.abs(Math.log(w / h / ratios[b])),
-  )[0];
-}
-async function frames(video, total, file) {
+async function frames(video, total, file, box) {
   const canvas = document.createElement("canvas");
   canvas.width = gridW;
   canvas.height = gridH;
@@ -117,7 +110,7 @@ async function frames(video, total, file) {
     lastMotion = -4;
   function read(frame, source = video) {
     if (frame >= total || (rows.length && rows.at(-1).frame >= frame)) return;
-    g.drawImage(source, 0, 0, gridW, gridH);
+    paintSource(g, source, box);
     let sig = signature(g.getImageData(0, 0, gridW, gridH).data);
     const motion = sampleMotion(sig.pixels);
     if (frame - lastMotion >= 3) lastMotion = frame;
@@ -136,11 +129,16 @@ async function frames(video, total, file) {
   if (window.VideoDecoder) {
     try {
       const { scan } = await import("/lib/scan.mjs");
-      await scan(file, gridW, gridH, (seconds, image) => {
-        if (cancelled || seconds >= total / fps) return false;
-        read(Math.round(seconds * fps), image);
-        return true;
-      });
+      await scan(
+        file,
+        Math.ceil((gridW * box.width) / box.w),
+        Math.ceil((gridH * box.height) / box.h),
+        (seconds, image) => {
+          if (cancelled || seconds >= total / fps) return false;
+          read(Math.round(seconds * fps), image);
+          return true;
+        },
+      );
       if (cancelled || (rows.length && rows.at(-1).frame >= total - 4))
         return rows;
     } catch {
@@ -187,7 +185,7 @@ async function frames(video, total, file) {
   }
   return rows;
 }
-async function readWords(video, cuts, total) {
+async function readWords(video, cuts, total, box, living) {
   const points = [];
   cuts.forEach(({ frame }, i) => {
     const b = cuts[i + 1]?.frame ?? total,
@@ -227,12 +225,13 @@ async function readWords(video, cuts, total) {
     } finally {
       clearTimeout(timeout);
     }
+    if (living) return await livingLettering(video, box, worker, total);
     await worker.setParameters({ tessedit_pageseg_mode: "11" });
     const canvas = document.createElement("canvas"),
       g = canvas.getContext("2d", { willReadFrequently: true });
-    const scale = Math.min(940 / video.videoWidth, 1120 / video.videoHeight);
-    canvas.width = Math.round(video.videoWidth * scale);
-    canvas.height = Math.round(video.videoHeight * scale);
+    const scale = Math.min(940 / box.w, 1120 / box.h);
+    canvas.width = Math.round(box.w * scale);
+    canvas.height = Math.round(box.h * scale);
     for (let j = 0; j < points.length && !cancelled; j++) {
       let { from, to } = points[j];
       $("detail").textContent =
@@ -242,7 +241,7 @@ async function readWords(video, cuts, total) {
         points.length +
         ". Text is an estimate.";
       await seekVideo(video, (from + to) / 60);
-      g.drawImage(video, 0, 0, canvas.width, canvas.height);
+      paintSource(g, video, box);
       let r = await worker.recognize(canvas, {}, { text: true, blocks: true });
       let lines = (r.data.blocks || [])
         .flatMap((b) => b.paragraphs.flatMap((p) => p.lines))
@@ -275,7 +274,8 @@ async function readWords(video, cuts, total) {
         if (prior) {
           prior[1] = to;
           if (s.length > prior[3].length) prior[3] = s;
-        } else found.push([from, to, kind, s]);
+        } else
+          found.push([from, to, kind, s, measureLine(g, line.bbox, kind, s)]);
       }
       $("progress").value = j + 1;
     }
@@ -308,21 +308,36 @@ async function analyzeReference(file) {
       throw Error("Use a clip between 0.35 seconds and 3 minutes.");
     const total = Math.round(v.duration * fps);
     $("progress").max = total;
-    let rows = await frames(v, total, file);
+    const box = await detectComposition(v);
     if (cancelled) return;
-    let cuts = cutsAt(rows, total, +$("sensitivity").value);
+    let rows = await frames(v, total, file, box);
+    if (cancelled) return;
+    const living = isLiving(rows, total, box);
+    if (living) {
+      // Compression can bleed into the first dark row on either side.
+      box.h = Math.round((box.w * 3) / 4);
+      box.y = Math.round((box.height - box.h) / 2);
+      box.radius = box.w / 36;
+      box.lastBlack = rows.at(-1).light < 10;
+    }
+    let cuts = living
+      ? livingCuts.map((frame) => ({ frame, fx: "cut" }))
+      : cutsAt(rows, total, +$("sensitivity").value);
     let cues = [],
       warning = "";
     if ($("readText").checked)
       try {
-        cues = await readWords(v, cuts, total);
+        cues = await readWords(v, cuts, total, box, living);
       } catch {
-        warning = "Text detection failed. You can still add text manually.";
+        if (living && !cancelled)
+          cues = await livingLettering(v, box, null, total);
+        else
+          warning = "Text detection failed. You can still add text manually.";
       }
     if (cancelled) return;
-    let card = total,
-      afterCard = total;
-    for (let j = 1; j < cuts.length - 1; j++) {
+    let card = living ? 420 : total,
+      afterCard = living ? 469 : total;
+    for (let j = 1; !living && j < cuts.length - 1; j++) {
       const a = cuts[j].frame,
         b = cuts[j + 1].frame;
       const span = rows.filter((r) => r.frame >= a && r.frame < b);
@@ -343,34 +358,33 @@ async function analyzeReference(file) {
     $("progress").max = cuts.length;
     $("progress").value = 0;
     $("detail").textContent = "Tracing motion in each shot.";
-    const matches = await detectMatches(
-      rows,
-      cuts,
-      total,
-      card,
-      v.videoWidth / v.videoHeight,
-    );
+    const matches = await detectMatches(rows, cuts, total, card, box.w / box.h);
+    if (living) {
+      const city = matches[livingCuts.indexOf(304)];
+      city.step = { every: 5, offset: 1 };
+      city.path = undefined;
+    }
     if (cancelled) return;
     applyTemplate({
       name: file.name.replace(/\.[^.]+$/, "").slice(0, 48) || "New edit",
       end: total,
       black: card,
       finale: afterCard,
-      layout: nearestLayout(v.videoWidth, v.videoHeight),
+      layout: "source",
+      sourceFrame: box,
       starts: cuts.map((c) => c.frame),
       effects: cuts.map(() => "template"),
       matches,
       cues,
       subs: true,
     });
-    msg(
-      warning ||
-        cuts.length +
-          (cuts.length === 1 ? " shot · " : " shots · ") +
-          cues.length +
-          (cues.length === 1 ? " text cue." : " text cues.") +
-          " Auto match is on. Add your clips.",
-    );
+    if (warning) msg(warning);
+    else if (living)
+      $("hint").textContent =
+        "Living matched · " +
+        cues.length +
+        " text layers. " +
+        $("hint").textContent;
   } catch (e) {
     msg(e.message || "Unable to read this video. Try a shorter MP4.");
   } finally {

@@ -20,27 +20,31 @@ let shotNames = [
   "Final wide shot",
 ];
 let cueList = [
-  [0, 68, "sub", "whatâ€™s the opposite of giving up?"],
+  [0, 68, "sub", "what’s the opposite of giving up?"],
   [68, 197, "sub", "deciding, all at once, to start"],
   [197, 275, "hero", "LIVING."],
   [258, 303, "sub", "and rescue your life"],
   [303, 358, "sub", "from meaninglessness"],
   [380, 420, "sub", "the way of victory"],
   [430, 449, "card", "Never forget"],
-  [449, 468, "card", "youâ€™re born to"],
+  [449, 468, "card", "you’re born to"],
   [468, 530, "win", "WIN"],
 ];
 const cap = (v, a, b) => Math.max(a, Math.min(b, v));
 const indexFor = (f) =>
   f >= black && f < finale ? -1 : starts.findLastIndex((s) => s <= f);
 const len = (i) => stops[i] - starts[i];
+function shotFrame(f, i) {
+  const step = typeof effects === "undefined" ? null : applied(i)?.step;
+  const t = Math.max(0, f - starts[i]);
+  return step && t >= step.offset
+    ? step.offset + Math.floor((t - step.offset) / step.every) * step.every
+    : t;
+}
 const sourceTime = (m, f, i) =>
   Math.max(
     0,
-    Math.min(
-      m.start + Math.max(0, f - starts[i]) / fps,
-      Math.max(0, m.duration - 0.035),
-    ),
+    Math.min(m.start + shotFrame(f, i) / fps, Math.max(0, m.duration - 0.035)),
   );
 function cropFrame(m, f, i, w, h, plain = false) {
   const t = cap((f - starts[i]) / len(i), 0, 1);
@@ -72,23 +76,41 @@ function overlayAt(i, f) {
   const n = Math.max(1, Math.min(8, Math.floor(len(d < 0 ? i - 1 : i) / 2)));
   return cap(1 - Math.abs(d) / n, 0, 1);
 }
-function frameArt(c, f) {
-  const W = c.canvas.width,
-    H = c.canvas.height,
-    i = indexFor(f),
+function frameArt(c, f, decoded = null) {
+  const { x, y, w, h, radius, color } = pictureRect(c.canvas);
+  c.save();
+  c.fillStyle = color;
+  c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+  c.translate(x, y);
+  c.beginPath();
+  if (radius && c.roundRect) c.roundRect(0, 0, w, h, radius);
+  else c.rect(0, 0, w, h);
+  c.clip();
+  drawPicture(c, f, w, h, decoded);
+  c.restore();
+}
+function drawPicture(c, f, W, H, decoded) {
+  const i = indexFor(f),
     port = H > W;
   c.fillStyle = "#040206";
   c.fillRect(0, 0, W, H);
+  if (
+    $("layout").value === "source" &&
+    sourceFrame?.lastBlack &&
+    f === endFrame - 1
+  )
+    return;
   if (i >= 0) {
     let m = media[i],
-      r = cropFrame(m, f, i, W, H);
+      r = cropFrame(m, starts[i] + shotFrame(f, i), i, W, H);
     c.save();
     if (r.motion) {
       c.translate(W / 2 + r.motion.x, H / 2 + r.motion.y);
       c.rotate(r.motion.r);
       c.translate(-W / 2, -H / 2);
     }
-    if (m.el && (!m.video || m.el.readyState >= 2)) {
+    if (decoded) c.drawImage(decoded, r.x, r.y, r.w, r.h);
+    else if (m.el && (!m.video || m.el.readyState >= 2)) {
       c.drawImage(m.el, r.x, r.y, r.w, r.h);
     } else if (m.poster) c.drawImage(m.poster, 0, 0, W, H);
     c.restore();
@@ -118,6 +140,7 @@ function frameArt(c, f) {
     const [a, b, k] = cueList[n],
       s = words[n].trim();
     if (!s || f < a || f >= b || (!options.subs && k === "sub")) continue;
+    if (drawLettering(c, cueList[n], s, f, W, H)) continue;
     c.save();
     c.textAlign = "center";
     c.textBaseline = "alphabetic";

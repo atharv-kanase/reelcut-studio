@@ -19,6 +19,53 @@ async function seekVideo(v, time) {
     v.currentTime = time;
   });
 }
+// Decode each requested moment once, including stepped motion and held frames.
+// Browsers without a compatible VideoDecoder retain the seek-based path.
+async function* exportFrames() {
+  let decode;
+  if (window.VideoDecoder && media.some((m) => m.file)) {
+    try {
+      decode = (await import("/lib/scan.mjs")).decodeShot;
+    } catch {}
+  }
+  for (let j = 0; j < endFrame;) {
+    const i = indexFor(j),
+      m = media[i];
+    if (!m?.video) {
+      yield [j++, null];
+      continue;
+    }
+    const stop = stops[i],
+      times = [],
+      runs = [];
+    for (let k = j; k < stop; k++) {
+      const t = sourceTime(m, k, i);
+      if (t !== times.at(-1)) {
+        times.push(t);
+        runs.push(k);
+      }
+    }
+    runs.push(stop);
+    let stream = decode && m.file ? decode(m.file, times) : null;
+    try {
+      for (let n = 0; n < times.length; n++) {
+        let canvas;
+        if (stream) {
+          try {
+            canvas = (await stream.next()).value;
+          } catch {
+            stream = null;
+          }
+          if (!canvas) stream = null;
+        }
+        if (!canvas) await seekVideo(m.el, times[n]);
+        while (j < runs[n + 1]) yield [j++, canvas];
+      }
+    } finally {
+      await stream?.return();
+    }
+  }
+}
 let savedURL, shareFile;
 $("shareVideo").onclick = async () => {
   if (!shareFile) return;
@@ -88,25 +135,33 @@ async function exportMovie() {
     });
     encoder.configure(cfg);
     if (track) {
-      $("detail").textContent = "Encoding the soundtrack…";
+      $("status").textContent = "Preparing audio";
+      $("detail").textContent = "Mixing the soundtrack…";
       const { muxTrack } = await import("/lib/audio.mjs");
-      await muxTrack(mux, mixedTrack());
+      let prev = -1;
+      await muxTrack(mux, mixedTrack(), (fraction) => {
+        const percent = Math.floor(fraction * 100);
+        if (percent === prev) return;
+        prev = percent;
+        $("progress").value = fraction * endFrame;
+        $("detail").textContent = "Encoding audio · " + percent + "%";
+      });
+      $("progress").value = 0;
     }
+    $("status").textContent = "Exporting MP4";
+    $("detail").textContent = "Preparing video…";
     const out = document.createElement("canvas");
     out.width = outWidth;
     out.height = outHeight;
     const c = out.getContext("2d", { alpha: false }),
       us = (n) => Math.round((n * 1e6) / 30);
-    for (let j = 0; j < endFrame; j++) {
+    for await (const [j, canvas] of exportFrames()) {
       if (err) throw err;
       if (cancelled) {
         $("busy").close();
         return;
       }
-      let i = indexFor(j),
-        m = media[i];
-      if (m?.video) await seekVideo(m.el, sourceTime(m, j, i));
-      frameArt(c, j);
+      frameArt(c, j, canvas);
       const vf = new VideoFrame(out, {
         timestamp: us(j),
         duration: us(j + 1) - us(j + 0),

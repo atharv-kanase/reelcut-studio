@@ -157,6 +157,7 @@
           <div class="row info">
             <select id="layout" aria-label="Aspect ratio">
               <option value="wide">4:3</option>
+              <option value="source" hidden>Original</option>
               <option value="tall">9:16</option>
               <option value="land">16:9</option>
               <option value="square">1:1</option>
@@ -211,6 +212,7 @@
                 <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>Add
                 videos
               </button>
+              <button id="nextAudio" class="primary" hidden>Add audio</button>
             </div>
             <p class="small" id="hint"></p>
             <div id="shots"></div>
@@ -275,7 +277,8 @@
               >
             </div>
             <p class="small">
-              Select a line to preview it. Clear the field to hide it.
+              Original lettering stays in place until you change the words or
+              style. Clear a line to hide it.
             </p>
             <div id="cues"></div>
             <button id="addCue">Add text here</button
@@ -284,7 +287,7 @@
               class="plain small"
               style="margin-top: 12px"
             >
-              Restore sample text
+              Restore original text
             </button>
           </section>
           <section id="sound" hidden>
@@ -350,7 +353,9 @@
           </section>
           <section id="format" hidden>
             <h2>Canvas</h2>
-            <p>Choose a frame shape. Drag the preview to position your clip.</p>
+            <p id="composition">
+              Choose a frame shape. Drag the preview to position your clip.
+            </p>
             <div id="formats"></div>
             <p id="resolution"></p>
           </section>
@@ -381,7 +386,8 @@
         adjust cut sensitivity or skip English text recognition.
       </p>
       <p>
-        <b>Add videos</b> fills sample shots in order. Select a thumbnail to
+        <b>Add videos</b> fills sample shots in order. One long video fills all
+        open shots if it covers their combined duration. Select a thumbnail to
         change the start, crop or effect. Short videos freeze on their last
         frame. Move the playhead to split a shot or merge it with the next.
       </p>
@@ -408,7 +414,7 @@
       </form>
       <p>
         Choose a video or screen recording from Photos. Analysis runs on this
-        device. Your reference stays out of the export.
+        device. Only detected styling, lettering and timing carry over.
       </p>
       <label class="field"
         >Cut sensitivity<select id="sensitivity">
@@ -432,8 +438,8 @@
       <form id="saveForm">
         <h2>Save template</h2>
         <p>
-          Keep cuts, effects, layout and text here. Video and audio files are
-          excluded.
+          Keep cuts, effects, layout, text and lettering masks here. Video and
+          audio files are excluded.
         </p>
         <input
           required
@@ -479,6 +485,7 @@
     <script src="/lib/tesseract.min.js"></script>
     <script src="/render.js"></script>
     <script src="/match.js"></script>
+    <script src="/composition.js"></script>
     <script src="/editor.js"></script>
     <script src="/analyze.js"></script>
     <script src="/studio.js"></script>
